@@ -29,7 +29,6 @@
   .mark{width:36px;height:36px;border-radius:10px;flex:0 0 auto;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;letter-spacing:.5px;}
   h1{font-size:1.5rem;line-height:1.2;margin:0;color:var(--navy);font-weight:700;letter-spacing:-.2px;}
   .tagline{margin:5px 0 0;color:var(--muted);font-size:.92rem;}
-  .eduflag{display:inline-block;margin-top:12px;padding:5px 12px;border-radius:999px;background:var(--blue-light);color:var(--navy-soft);border:1px solid var(--blue-line);font-size:.78rem;font-weight:600;}
 
   /* sample selector */
   .samplewrap{margin:20px 0 18px;}
@@ -58,9 +57,6 @@
   .btn-ghost:hover{background:#f5f8fc;}
   button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
 
-  .examples{margin-top:15px;padding-top:13px;border-top:1px dashed var(--line);font-size:.84rem;color:var(--muted);}
-  .ex{background:none;border:none;padding:2px 4px;margin:0 2px;font:inherit;font-weight:600;color:var(--accent);cursor:pointer;text-decoration:underline;text-underline-offset:2px;border-radius:4px;}
-  .ex:hover{color:var(--navy);}
 
   /* settings */
   details.settings{margin-top:14px;border:1px solid var(--line);border-radius:var(--radius);background:#fbfcfe;}
@@ -141,9 +137,6 @@
   .expgrid .v.na{color:var(--grey);font-size:.9rem;}
   .formula{margin-top:11px;padding-top:10px;border-top:1px dashed var(--line);font-size:.84rem;color:var(--navy-soft);font-variant-numeric:tabular-nums;}
 
-  footer{margin-top:30px;padding-top:17px;border-top:1px solid var(--line);color:var(--muted);font-size:.82rem;}
-  footer p{margin:0 0 9px;}
-  footer p:last-child{margin-bottom:0;}
 
   @media (max-width:640px){
     .wrap{padding:20px 15px 40px;}
@@ -167,8 +160,7 @@
         <p class="tagline">Acid&ndash;base interpretation for arterial and venous samples.</p>
       </div>
     </div>
-    <span class="eduflag">Educational and nursing reference tool &mdash; not for clinical decision-making</span>
-  </header>
+      </header>
 
   <div class="samplewrap">
     <div class="samplelbl">Sample type</div>
@@ -206,11 +198,7 @@
       <button type="button" class="btn-ghost" id="resetBtn">Reset</button>
     </div>
 
-    <div class="examples">
-      <span id="exLbl">Try an example:</span>
-      <span id="exList"></span>
-    </div>
-  </form>
+      </form>
 
   <details class="settings">
     <summary>Reference range settings</summary>
@@ -279,17 +267,7 @@
     </div>
   </section>
 
-  <footer>
-    <p>Everything is calculated locally in your browser from fixed published equations &mdash; no external services, and no data leaves this page.</p>
-    <p><b>ABG equations.</b> Metabolic acidosis (Winter's formula): expected arterial PCO<sub>2</sub> = (1.5 &times; HCO<sub>3</sub>) + 8 &plusmn; 2.
-    Metabolic alkalosis: expected arterial PCO<sub>2</sub> = 40 + [0.6 &times; (HCO<sub>3</sub> &minus; 24)], &plusmn; 5.
-    Respiratory acidosis: HCO<sub>3</sub> rises about 1&ndash;2 mmol/L (acute) or 3&ndash;4 mmol/L (chronic) for every 10 mmHg of PCO<sub>2</sub> above 40.
-    Respiratory alkalosis: HCO<sub>3</sub> falls about 1&ndash;2 mmol/L (acute) or 4&ndash;5 mmol/L (chronic) for every 10 mmHg of PCO<sub>2</sub> below 40.
-    A Henderson&ndash;Hasselbalch check (pH &asymp; 6.1 + log<sub>10</sub>[HCO<sub>3</sub> &divide; (0.0301 &times; PCO<sub>2</sub>)]) is used only to flag value sets that are internally inconsistent.</p>
-    <p><b>VBG.</b> Venous samples follow a separate pathway. Arterial compensation equations are never applied to a venous PCO<sub>2</sub>, and no fixed arterial&ndash;venous conversion is used, because that difference is variable. Venous reference ranges are approximate and vary between laboratories, sampling sites and patient populations.</p>
-    <p>This tool uses pH, PCO<sub>2</sub> and HCO<sub>3</sub> only. It does not assess anion gap, oxygenation, electrolytes or the clinical picture, contains no treatment or intervention guidance, and must not be used for diagnosis or patient management.</p>
-  </footer>
-
+  
 </div>
 
 <script>
@@ -922,27 +900,8 @@ if (typeof module !== 'undefined' && module.exports) { module.exports = BGA; }
   var sampleNote = document.getElementById('sampleNote');
   var setNote = document.getElementById('setNote');
   var setMsg = document.getElementById('setMsg');
-  var exList = document.getElementById('exList');
   var shown = false;
 
-  var EXAMPLES = {
-    ABG: [
-      { t: 'Metabolic acidosis', v: [7.25, 40, 18] },
-      { t: 'Metabolic acidosis (compensating)', v: [7.25, 29, 14] },
-      { t: 'Respiratory acidosis', v: [7.37, 60, 32] },
-      { t: 'Respiratory alkalosis', v: [7.52, 30, 22] },
-      { t: 'Metabolic alkalosis', v: [7.50, 47, 34] },
-      { t: 'Mixed', v: [7.09, 55, 16] },
-      { t: 'All normal', v: [7.40, 40, 24] }
-    ],
-    VBG: [
-      { t: 'Venous acidemia, metabolic', v: [7.12, 45, 14] },
-      { t: 'Venous acidemia, respiratory', v: [7.22, 70, 26] },
-      { t: 'Venous alkalemia', v: [7.48, 44, 34] },
-      { t: 'Mixed pattern', v: [7.10, 60, 18] },
-      { t: 'All within venous range', v: [7.36, 46, 25] }
-    ]
-  };
 
   /* ----- reference range state ----- */
   var ranges = { ABG: BGA.defaults('ABG'), VBG: BGA.defaults('VBG') };
@@ -1005,20 +964,6 @@ if (typeof module !== 'undefined' && module.exports) { module.exports = BGA; }
     document.getElementById('s-hco3-high').value = r.hco3.high;
   }
 
-  function paintExamples() {
-    exList.innerHTML = '';
-    EXAMPLES[sample()].forEach(function (ex) {
-      var b = el('button', 'ex', ex.t);
-      b.type = 'button';
-      b.addEventListener('click', function () {
-        inputs.ph.value = ex.v[0]; inputs.pco2.value = ex.v[1]; inputs.hco3.value = ex.v[2];
-        var unk = document.querySelector('input[name="duration"][value="unknown"]');
-        if (unk) unk.checked = true;
-        run(true);
-      });
-      exList.appendChild(b);
-    });
-  }
 
   /* ----- rendering ----- */
   function clearErrors() {
@@ -1152,7 +1097,6 @@ if (typeof module !== 'undefined' && module.exports) { module.exports = BGA; }
     r.addEventListener('change', function () {
       setMsg.textContent = '';
       paintHints();
-      paintExamples();
       refresh();
     });
   });
@@ -1183,7 +1127,6 @@ if (typeof module !== 'undefined' && module.exports) { module.exports = BGA; }
   });
 
   paintHints();
-  paintExamples();
 })();
 </script>
 </body>
