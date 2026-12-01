@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blood Gas Analysis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#0d2b4e; --navy-soft:#1b4675;
+    --blue:#1565c0; --blue-light:#e8f1fb; --blue-line:#cfe0f3; --blue-bg:#e7f0fb;
+    --accent:#2b7cd3;
+    --red:#c62828; --red-bg:#fdecec;
+    --green:#2e7d32; --green-bg:#eaf6ea;
+    --amber:#8a5a00; --amber-bg:#fdf3e3; --amber-line:#f0e0bd;
+    --grey:#55616f; --grey-bg:#f1f4f8;
+    --ink:#17212e; --muted:#5d6b7c; --line:#e3e9f0;
+    --radius:12px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{background:#fff;color:var(--ink);font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:860px;margin:0 auto;padding:26px 20px 52px;}
+
+  header.top{margin-bottom:22px;}
+  .brandrow{display:flex;align-items:center;gap:12px;}
+  .mark{width:36px;height:36px;border-radius:10px;flex:0 0 auto;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;letter-spacing:.5px;}
+  h1{font-size:1.5rem;line-height:1.2;margin:0;color:var(--navy);font-weight:700;letter-spacing:-.2px;}
+  .tagline{margin:5px 0 0;color:var(--muted);font-size:.92rem;}
+  .eduflag{display:inline-block;margin-top:12px;padding:5px 12px;border-radius:999px;background:var(--blue-light);color:var(--navy-soft);border:1px solid var(--blue-line);font-size:.78rem;font-weight:600;}
+
+  /* sample selector */
+  .samplewrap{margin:20px 0 18px;}
+  .samplelbl{font-size:.78rem;text-transform:uppercase;letter-spacing:.09em;color:var(--navy-soft);font-weight:700;margin-bottom:8px;}
+  .segbig{display:inline-flex;padding:4px;background:var(--grey-bg);border:1px solid var(--line);border-radius:999px;gap:4px;}
+  .segbig label{display:inline-flex;align-items:center;gap:8px;padding:9px 26px;border-radius:999px;font-weight:600;font-size:.95rem;color:var(--navy-soft);cursor:pointer;transition:background .15s,color .15s;}
+  .segbig label:has(input:checked){background:var(--navy);color:#fff;}
+  .segbig input{position:absolute;opacity:0;width:0;height:0;}
+  .segbig label:focus-within{outline:2px solid var(--accent);outline-offset:2px;}
+  .samplenote{margin-top:9px;font-size:.84rem;color:var(--muted);}
+
+  form{border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:0 1px 2px rgba(13,43,78,.04);}
+  .fields{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+  .field label{display:block;font-weight:600;font-size:.9rem;color:var(--navy);margin-bottom:6px;}
+  .field input{width:100%;padding:11px 12px;border:1px solid #c9d4e0;border-radius:9px;font:inherit;font-variant-numeric:tabular-nums;color:var(--ink);background:#fff;transition:border-color .15s,box-shadow .15s;}
+  .field input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(43,124,211,.16);}
+  .field input.invalid{border-color:var(--red);box-shadow:0 0 0 3px rgba(198,40,40,.12);}
+  .hint{font-size:.78rem;color:var(--muted);margin-top:5px;font-variant-numeric:tabular-nums;}
+  .err{color:var(--red);font-size:.78rem;margin-top:3px;min-height:1px;}
+
+  .actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap;}
+  button{font:inherit;font-weight:600;border-radius:9px;cursor:pointer;padding:11px 22px;border:1px solid transparent;transition:background .15s,border-color .15s;}
+  .btn-primary{background:var(--navy);color:#fff;}
+  .btn-primary:hover{background:var(--navy-soft);}
+  .btn-ghost{background:#fff;color:var(--navy);border-color:#c9d4e0;}
+  .btn-ghost:hover{background:#f5f8fc;}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+
+  .examples{margin-top:15px;padding-top:13px;border-top:1px dashed var(--line);font-size:.84rem;color:var(--muted);}
+  .ex{background:none;border:none;padding:2px 4px;margin:0 2px;font:inherit;font-weight:600;color:var(--accent);cursor:pointer;text-decoration:underline;text-underline-offset:2px;border-radius:4px;}
+  .ex:hover{color:var(--navy);}
+
+  /* settings */
+  details.settings{margin-top:14px;border:1px solid var(--line);border-radius:var(--radius);background:#fbfcfe;}
+  details.settings summary{cursor:pointer;padding:12px 16px;font-weight:600;font-size:.88rem;color:var(--navy);list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;}
+  details.settings summary::-webkit-details-marker{display:none;}
+  details.settings summary::after{content:'\25BC';font-size:.6rem;color:var(--muted);transition:transform .15s;}
+  details.settings[open] summary::after{transform:rotate(180deg);}
+  .setbody{padding:0 16px 16px;}
+  .setnote{font-size:.82rem;color:var(--muted);margin-bottom:12px;}
+  .setgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+  .setgrid .srow label{display:block;font-size:.8rem;font-weight:600;color:var(--navy);margin-bottom:5px;}
+  .pair{display:flex;align-items:center;gap:6px;}
+  .pair input{width:100%;padding:8px 9px;border:1px solid #c9d4e0;border-radius:8px;font:inherit;font-size:.9rem;font-variant-numeric:tabular-nums;}
+  .pair input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(43,124,211,.16);}
+  .pair span{color:var(--muted);font-size:.85rem;}
+  .setactions{display:flex;gap:9px;margin-top:14px;align-items:center;flex-wrap:wrap;}
+  .setactions button{padding:8px 15px;font-size:.87rem;}
+  .seterr{color:var(--red);font-size:.82rem;}
+  .setok{color:var(--green);font-size:.82rem;font-weight:600;}
+
+  #result[hidden]{display:none;}
+  section.res{margin-top:26px;}
+  h2{font-size:.78rem;text-transform:uppercase;letter-spacing:.09em;color:var(--navy-soft);margin:0 0 12px;font-weight:700;}
+  .card{border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;}
+  .banner{padding:17px 20px;border-bottom:1px solid var(--line);}
+  .banner .lbl{font-size:.72rem;text-transform:uppercase;letter-spacing:.09em;font-weight:700;opacity:.85;}
+  .banner .dx{font-size:1.3rem;font-weight:700;margin-top:3px;line-height:1.25;}
+  .banner .sub{font-size:.82rem;margin-top:5px;opacity:.9;font-weight:500;}
+  .banner.acid{background:var(--red-bg);color:var(--red);border-bottom-color:#f3d2d2;}
+  .banner.alk{background:var(--blue-bg);color:var(--blue);border-bottom-color:#cfe0f3;}
+  .banner.norm{background:var(--green-bg);color:var(--green);border-bottom-color:#cfe8d0;}
+  .banner.indet{background:var(--amber-bg);color:var(--amber);border-bottom-color:var(--amber-line);}
+
+  .statuses{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);}
+  .st{background:#fff;padding:13px 16px;}
+  .st .k{font-size:.76rem;color:var(--muted);font-weight:600;}
+  .st .val{font-variant-numeric:tabular-nums;font-size:1.05rem;font-weight:700;margin:2px 0 6px;color:var(--ink);}
+  .pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:.76rem;font-weight:700;}
+  .pill.acid{background:var(--red-bg);color:var(--red);}
+  .pill.alk{background:var(--blue-bg);color:var(--blue);}
+  .pill.norm{background:var(--green-bg);color:var(--green);}
+
+  .block{padding:16px 20px;border-top:1px solid var(--line);}
+  .block h3{font-size:.76rem;text-transform:uppercase;letter-spacing:.09em;color:var(--navy-soft);margin:0 0 10px;font-weight:700;}
+  .block ul{margin:0;padding-left:20px;}
+  .block li{margin-bottom:6px;color:#2a3744;}
+  .block li:last-child{margin-bottom:0;}
+  .block li.rule{font-weight:600;color:var(--navy);}
+  .block li.warn{color:var(--amber);font-weight:600;}
+
+  .comp{background:#fbfcfe;}
+  .chip{display:inline-block;padding:5px 13px;border-radius:999px;font-size:.93rem;font-weight:700;border:1px solid transparent;}
+  .chip.full{background:var(--green-bg);color:var(--green);border-color:#cfe8d0;}
+  .chip.partial{background:var(--amber-bg);color:var(--amber);border-color:var(--amber-line);}
+  .chip.uncompensated{background:var(--red-bg);color:var(--red);border-color:#f3d2d2;}
+  .chip.mixed{background:var(--amber-bg);color:var(--amber);border-color:var(--amber-line);}
+  .chip.indeterminate,.chip.none,.chip.limited{background:var(--grey-bg);color:var(--grey);border-color:#dde3ea;}
+
+  .duration{margin:13px 0 2px;padding:13px 15px;border:1px solid var(--blue-line);background:var(--blue-light);border-radius:var(--radius);}
+  .duration[hidden]{display:none;}
+  .duration .dlbl{font-weight:600;color:var(--navy);font-size:.88rem;margin-bottom:2px;}
+  .duration .dhint{color:var(--navy-soft);font-size:.8rem;margin-bottom:9px;}
+  .seg{display:flex;gap:8px;flex-wrap:wrap;}
+  .seg label{display:inline-flex;align-items:center;gap:7px;background:#fff;border:1px solid #c9d4e0;border-radius:999px;padding:6px 14px;font-size:.86rem;font-weight:600;color:var(--navy);cursor:pointer;}
+  .seg label:has(input:checked){background:var(--navy);color:#fff;border-color:var(--navy);}
+  .seg input{accent-color:var(--accent);margin:0;}
+
+  .exprow{margin-top:13px;border:1px solid var(--line);border-radius:var(--radius);background:#fff;padding:13px 15px;}
+  .exprow.active{border-color:var(--accent);box-shadow:0 0 0 2px rgba(43,124,211,.1);}
+  .exprow.dim{opacity:.62;}
+  .exphead{font-weight:700;color:var(--navy);font-size:.9rem;margin-bottom:9px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .tag{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;padding:2px 8px;border-radius:999px;background:var(--blue-light);color:var(--navy-soft);border:1px solid var(--blue-line);}
+  .expgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;}
+  .expgrid .k{display:block;font-size:.74rem;color:var(--muted);font-weight:600;}
+  .expgrid .v{display:block;font-variant-numeric:tabular-nums;font-weight:700;color:var(--ink);font-size:.98rem;margin-top:2px;}
+  .expgrid .v.yes{color:var(--green);}
+  .expgrid .v.no{color:var(--red);}
+  .expgrid .v.na{color:var(--grey);font-size:.9rem;}
+  .formula{margin-top:11px;padding-top:10px;border-top:1px dashed var(--line);font-size:.84rem;color:var(--navy-soft);font-variant-numeric:tabular-nums;}
+
+  footer{margin-top:30px;padding-top:17px;border-top:1px solid var(--line);color:var(--muted);font-size:.82rem;}
+  footer p{margin:0 0 9px;}
+  footer p:last-child{margin-bottom:0;}
+
+  @media (max-width:640px){
+    .wrap{padding:20px 15px 40px;}
+    .fields,.statuses,.setgrid{grid-template-columns:1fr;}
+    .expgrid{grid-template-columns:repeat(2,1fr);}
+    h1{font-size:1.32rem;}
+    .actions button{flex:1 1 auto;}
+    .segbig{display:flex;width:100%;}
+    .segbig label{flex:1 1 0;justify-content:center;padding:9px 10px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brandrow">
+      <div class="mark">BGA</div>
+      <div>
+        <h1>Blood Gas Analysis</h1>
+        <p class="tagline">Acid&ndash;base interpretation for arterial and venous samples.</p>
+      </div>
+    </div>
+    <span class="eduflag">Educational and nursing reference tool &mdash; not for clinical decision-making</span>
+  </header>
+
+  <div class="samplewrap">
+    <div class="samplelbl">Sample type</div>
+    <div class="segbig" role="radiogroup" aria-label="Sample type">
+      <label><input type="radio" name="sample" value="ABG" checked> ABG</label>
+      <label><input type="radio" name="sample" value="VBG"> VBG</label>
+    </div>
+    <div class="samplenote" id="sampleNote"></div>
+  </div>
+
+  <form id="bgForm" novalidate>
+    <div class="fields">
+      <div class="field">
+        <label for="ph">pH</label>
+        <input id="ph" type="number" step="0.01" inputmode="decimal" placeholder="7.25" autocomplete="off">
+        <div class="err" id="err-ph"></div>
+        <div class="hint" id="hint-ph"></div>
+      </div>
+      <div class="field">
+        <label for="pco2">PCO<sub>2</sub> (mmHg)</label>
+        <input id="pco2" type="number" step="0.1" inputmode="decimal" placeholder="40" autocomplete="off">
+        <div class="err" id="err-pco2"></div>
+        <div class="hint" id="hint-pco2"></div>
+      </div>
+      <div class="field">
+        <label for="hco3">HCO<sub>3</sub> (mmol/L)</label>
+        <input id="hco3" type="number" step="0.1" inputmode="decimal" placeholder="18" autocomplete="off">
+        <div class="err" id="err-hco3"></div>
+        <div class="hint" id="hint-hco3"></div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button type="submit" class="btn-primary">Analyze</button>
+      <button type="button" class="btn-ghost" id="resetBtn">Reset</button>
+    </div>
+
+    <div class="examples">
+      <span id="exLbl">Try an example:</span>
+      <span id="exList"></span>
+    </div>
+  </form>
+
+  <details class="settings">
+    <summary>Reference range settings</summary>
+    <div class="setbody">
+      <div class="setnote" id="setNote"></div>
+      <div class="setgrid">
+        <div class="srow">
+          <label>pH</label>
+          <div class="pair"><input id="s-ph-low" type="number" step="0.01" inputmode="decimal"><span>to</span><input id="s-ph-high" type="number" step="0.01" inputmode="decimal"></div>
+        </div>
+        <div class="srow">
+          <label>PCO<sub>2</sub> (mmHg)</label>
+          <div class="pair"><input id="s-pco2-low" type="number" step="0.1" inputmode="decimal"><span>to</span><input id="s-pco2-high" type="number" step="0.1" inputmode="decimal"></div>
+        </div>
+        <div class="srow">
+          <label>HCO<sub>3</sub> (mmol/L)</label>
+          <div class="pair"><input id="s-hco3-low" type="number" step="0.1" inputmode="decimal"><span>to</span><input id="s-hco3-high" type="number" step="0.1" inputmode="decimal"></div>
+        </div>
+      </div>
+      <div class="setactions">
+        <button type="button" class="btn-primary" id="saveRanges">Save ranges</button>
+        <button type="button" class="btn-ghost" id="defaultRanges">Restore defaults</button>
+        <span id="setMsg"></span>
+      </div>
+      <div class="setnote" style="margin-top:12px;margin-bottom:0">Compensation formulas use fixed arterial baselines of PCO<sub>2</sub> 40 mmHg and HCO<sub>3</sub> 24 mmol/L, which are part of the published equations and are not changed by these ranges.</div>
+    </div>
+  </details>
+
+  <section class="res" id="result" hidden aria-live="polite">
+    <h2>Result</h2>
+    <div class="card">
+      <div class="banner" id="banner">
+        <div class="lbl">Primary interpretation</div>
+        <div class="dx" id="dx"></div>
+        <div class="sub" id="dxSub"></div>
+      </div>
+
+      <div class="statuses">
+        <div class="st"><div class="k">pH</div><div class="val" id="v-ph"></div><span class="pill" id="p-ph"></span></div>
+        <div class="st"><div class="k">PCO<sub>2</sub> (mmHg)</div><div class="val" id="v-pco2"></div><span class="pill" id="p-pco2"></span></div>
+        <div class="st"><div class="k">HCO<sub>3</sub> (mmol/L)</div><div class="val" id="v-hco3"></div><span class="pill" id="p-hco3"></span></div>
+      </div>
+
+      <div class="block">
+        <h3>Interpretation details</h3>
+        <ul id="details"></ul>
+      </div>
+
+      <div class="block comp">
+        <h3>Compensation status</h3>
+        <span class="chip" id="cs"></span>
+
+        <div class="duration" id="durationBox" hidden>
+          <div class="dlbl">Respiratory disorder duration</div>
+          <div class="dhint">Expected renal compensation differs for acute and chronic disease. Nothing is assumed &mdash; select a duration to classify.</div>
+          <div class="seg">
+            <label><input type="radio" name="duration" value="acute"> Acute</label>
+            <label><input type="radio" name="duration" value="chronic"> Chronic</label>
+            <label><input type="radio" name="duration" value="unknown" checked> Unknown</label>
+          </div>
+        </div>
+
+        <div id="expRows"></div>
+        <ul id="cnotes" style="margin-top:13px"></ul>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p>Everything is calculated locally in your browser from fixed published equations &mdash; no external services, and no data leaves this page.</p>
+    <p><b>ABG equations.</b> Metabolic acidosis (Winter's formula): expected arterial PCO<sub>2</sub> = (1.5 &times; HCO<sub>3</sub>) + 8 &plusmn; 2.
+    Metabolic alkalosis: expected arterial PCO<sub>2</sub> = 40 + [0.6 &times; (HCO<sub>3</sub> &minus; 24)], &plusmn; 5.
+    Respiratory acidosis: HCO<sub>3</sub> rises about 1&ndash;2 mmol/L (acute) or 3&ndash;4 mmol/L (chronic) for every 10 mmHg of PCO<sub>2</sub> above 40.
+    Respiratory alkalosis: HCO<sub>3</sub> falls about 1&ndash;2 mmol/L (acute) or 4&ndash;5 mmol/L (chronic) for every 10 mmHg of PCO<sub>2</sub> below 40.
+    A Henderson&ndash;Hasselbalch check (pH &asymp; 6.1 + log<sub>10</sub>[HCO<sub>3</sub> &divide; (0.0301 &times; PCO<sub>2</sub>)]) is used only to flag value sets that are internally inconsistent.</p>
+    <p><b>VBG.</b> Venous samples follow a separate pathway. Arterial compensation equations are never applied to a venous PCO<sub>2</sub>, and no fixed arterial&ndash;venous conversion is used, because that difference is variable. Venous reference ranges are approximate and vary between laboratories, sampling sites and patient populations.</p>
+    <p>This tool uses pH, PCO<sub>2</sub> and HCO<sub>3</sub> only. It does not assess anion gap, oxygenation, electrolytes or the clinical picture, contains no treatment or intervention guidance, and must not be used for diagnosis or patient management.</p>
+  </footer>
+
+</div>
+
+<script>
+/* =====================================================================
+   BGA_ENGINE_START
+   Calculation engine. Pure functions only: no DOM access, no UI state.
+   ===================================================================== */
+var BGA = (function () {
+  'use strict';
+
+  var EPS = 1e-6;            /* tolerance for float comparison only */
+  var PH_MID_TOL = 0.005;    /* "exactly at the midpoint" at 2-decimal input */
+  var HH_TOL = 0.08;         /* Henderson-Hasselbalch consistency tolerance */
+
+  var DEFAULTS = {
+    ABG: { ph: { low: 7.35, high: 7.45 }, pco2: { low: 35, high: 45 }, hco3: { low: 22, high: 26 } },
+    VBG: { ph: { low: 7.31, high: 7.41 }, pco2: { low: 41, high: 51 }, hco3: { low: 22, high: 29 } }
+  };
+
+  var LIMITS = { ph: [6.50, 8.00], pco2: [5, 150], hco3: [1, 60] };
+
+  /* Part of the published equations, not affected by configurable ranges. */
+  var BASE = { pco2: 40, hco3: 24 };
+
+  var COMP = {
+    uncompensated: 'Uncompensated',
+    partial:       'Partially Compensated',
+    full:          'Within-Normal-Range pH with Appropriate Compensation (Fully Compensated)',
+    mixed:         'Possible Mixed Acid-Base Disorder',
+    indeterminate: 'Indeterminate',
+    none:          'Not Applicable – No Primary Disorder',
+    limited:       'Compensation Assessment Limited'
+  };
+
+  var PRIMARY = {
+    metAcid:  'Metabolic Acidosis',
+    metAlk:   'Metabolic Alkalosis',
+    respAcid: 'Respiratory Acidosis',
+    respAlk:  'Respiratory Alkalosis',
+    vMetAcid:  'Likely Metabolic Acidosis',
+    vMetAlk:   'Likely Metabolic Alkalosis',
+    vRespAcid: 'Suggestive Respiratory Acidosis',
+    vRespAlk:  'Suggestive Respiratory Alkalosis',
+    vMixed:    'Mixed Pattern Suspected',
+    mixed:     'Possible Mixed Acid-Base Disorder',
+    indeterminate: 'Indeterminate',
+    noneFound: 'No Primary Disorder Identified'
+  };
+
+  var TEXT = {
+    vbgMetabolic: 'Respiratory compensation cannot be reliably graded using VBG PCO₂ alone.',
+    vbgLimited:   'Compensation assessment is limited with VBG. Correlation with clinical findings and arterial blood gas may be required.',
+    vbgRespCaution: 'A primary respiratory disorder should not be concluded from a venous PCO₂ alone: the arterial–venous PCO₂ difference is variable and widens with poor perfusion or a prolonged tourniquet.'
+  };
+
+  /* ---------- small helpers ---------- */
+  function round1(n) { return Math.round(n * 10) / 10; }
+  function fmtPh(n) { return n.toFixed(2); }
+  function fmtNum(n) { var r = round1(n); return (Math.round(r) === r) ? String(Math.round(r)) : r.toFixed(1); }
+  function fmtRange(lo, hi) { return fmtNum(lo) + '–' + fmtNum(hi); }
+  function isWithin(v, lo, hi) { return v >= lo - EPS && v <= hi + EPS; }
+  function position(v, ref) {
+    if (v < ref.low - EPS) return 'low';
+    if (v > ref.high + EPS) return 'high';
+    return 'normal';
+  }
+  function cloneRanges(r) {
+    return { ph: { low: r.ph.low, high: r.ph.high }, pco2: { low: r.pco2.low, high: r.pco2.high }, hco3: { low: r.hco3.low, high: r.hco3.high } };
+  }
+  function defaults(sample) { return cloneRanges(DEFAULTS[sample === 'VBG' ? 'VBG' : 'ABG']); }
+
+  /* ---------- validation ---------- */
+  function validateField(raw, key) {
+    var lim = LIMITS[key];
+    var text = (raw === null || raw === undefined) ? '' : String(raw).trim();
+    if (text === '') return { ok: false, error: 'Required.' };
+    if (!/^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(text)) return { ok: false, error: 'Enter a number.' };
+    var num = parseFloat(text);
+    if (!isFinite(num)) return { ok: false, error: 'Enter a number.' };
+    if (num < lim[0] || num > lim[1]) return { ok: false, error: 'Outside plausible range (' + lim[0] + '–' + lim[1] + ').' };
+    return { ok: true, value: num };
+  }
+
+  function validate(raw) {
+    var values = {}, errors = {}, ok = true;
+    ['ph', 'pco2', 'hco3'].forEach(function (k) {
+      var r = validateField(raw[k], k);
+      if (r.ok) values[k] = r.value; else { errors[k] = r.error; ok = false; }
+    });
+    return { ok: ok, values: values, errors: errors };
+  }
+
+  /* Validates an edited reference-range set. */
+  function validateRanges(raw) {
+    var out = {}, ok = true, error = null;
+    ['ph', 'pco2', 'hco3'].forEach(function (k) {
+      if (!ok) return;
+      var lo = validateField(raw[k] && raw[k].low, k);
+      var hi = validateField(raw[k] && raw[k].high, k);
+      if (!lo.ok || !hi.ok) { ok = false; error = 'Every reference value must be a number inside the plausible range.'; return; }
+      if (lo.value >= hi.value) { ok = false; error = 'Each lower reference value must be smaller than its upper value.'; return; }
+      out[k] = { low: lo.value, high: hi.value };
+    });
+    return ok ? { ok: true, ranges: out } : { ok: false, error: error };
+  }
+
+  /* ---------- internal consistency (not a diagnosis) ---------- */
+  function consistency(ph, pco2, hco3) {
+    var predicted = 6.1 + Math.log(hco3 / (0.0301 * pco2)) / Math.LN10;
+    var delta = ph - predicted;
+    return { predicted: predicted, delta: delta, ok: Math.abs(delta) <= HH_TOL };
+  }
+
+  /* ---------- pH banding ---------- */
+  /* Direction of the pH even inside the reference range: the midpoint of the
+     range in use (7.40 for the default arterial range). */
+  function phBand(ph, ref, venous) {
+    var mid = (ref.low + ref.high) / 2;
+    var inRange = 'Within ' + (venous ? 'venous ' : '') + 'range';
+    if (ph < ref.low - EPS)  return { key: 'acidemia',  label: venous ? 'Venous Acidemia' : 'Acidemia',  lean: 'acidosis',  frank: true, mid: mid };
+    if (ph > ref.high + EPS) return { key: 'alkalemia', label: venous ? 'Venous Alkalemia' : 'Alkalemia', lean: 'alkalosis', frank: true, mid: mid };
+    if (ph < mid - PH_MID_TOL)  return { key: 'acid-side',     label: inRange + ' (acid side)',     lean: 'acidosis',  frank: false, mid: mid };
+    if (ph > mid + PH_MID_TOL)  return { key: 'alkaline-side', label: inRange + ' (alkaline side)', lean: 'alkalosis', frank: false, mid: mid };
+    return { key: 'midpoint', label: inRange + ' (midpoint)', lean: 'neutral', frank: false, mid: mid };
+  }
+
+  /* ---------- expected compensation ---------- */
+  function expectMetAcidosis(hco3) {
+    var e = 1.5 * hco3 + 8;
+    return {
+      param: 'pco2', expected: e, lo: e - 2, hi: e + 2, direction: 'decrease',
+      formula: "Winter's formula: expected arterial PCO₂ = (1.5 × " + fmtNum(hco3) + ') + 8 = ' +
+               fmtNum(e) + ' → ±2 gives ' + fmtRange(e - 2, e + 2) + ' mmHg'
+    };
+  }
+
+  function expectMetAlkalosis(hco3) {
+    var e = 40 + 0.6 * (hco3 - 24);
+    return {
+      param: 'pco2', expected: e, lo: e - 5, hi: e + 5, direction: 'increase',
+      formula: 'Expected arterial PCO₂ = 40 + [0.6 × (' + fmtNum(hco3) + ' − 24)] = ' +
+               fmtNum(e) + ' → ±5 gives ' + fmtRange(e - 5, e + 5) + ' mmHg'
+    };
+  }
+
+  /* Respiratory expectations come from the published per-10-mmHg bands, so the
+     band itself is the expected range; no extra tolerance is added. */
+  function expectRespiratory(pco2, dir, duration) {
+    var delta = Math.abs(pco2 - BASE.pco2) / 10;
+    var per = (dir === 'acidosis') ? (duration === 'acute' ? [1, 2] : [3, 4])
+                                   : (duration === 'acute' ? [1, 2] : [4, 5]);
+    var lo, hi, verb, dTxt;
+    if (dir === 'acidosis') {
+      lo = BASE.hco3 + per[0] * delta; hi = BASE.hco3 + per[1] * delta; verb = 'rises';
+      dTxt = 'ΔPCO₂ = (' + fmtNum(pco2) + ' − 40) ÷ 10 = ' + fmtNum(delta);
+    } else {
+      lo = BASE.hco3 - per[1] * delta; hi = BASE.hco3 - per[0] * delta; verb = 'falls';
+      dTxt = 'ΔPCO₂ = (40 − ' + fmtNum(pco2) + ') ÷ 10 = ' + fmtNum(delta);
+    }
+    return {
+      param: 'hco3', expected: (lo + hi) / 2, lo: lo, hi: hi,
+      direction: (dir === 'acidosis') ? 'increase' : 'decrease',
+      duration: duration,
+      formula: dTxt + ' → ' + duration + ': HCO₂'.replace('₂', '₃') + ' ' + verb + ' ' +
+               per[0] + '–' + per[1] + ' mmol/L per 10 mmHg → expected ' + fmtRange(lo, hi) + ' mmol/L'
+    };
+  }
+
+  /* ---------- compensation classification (arterial only) ---------- */
+  function classify(exp, actual, phWithinRange) {
+    if (isWithin(actual, exp.lo, exp.hi)) return phWithinRange ? 'full' : 'partial';
+    var short_ = (exp.direction === 'decrease') ? (actual > exp.hi) : (actual < exp.lo);
+    if (short_ && isWithin(actual, exp.ownRef.low, exp.ownRef.high)) return 'uncompensated';
+    return 'mixed';
+  }
+
+  function deviationOf(exp, actual) {
+    if (isWithin(actual, exp.lo, exp.hi)) return 'within';
+    return (actual > exp.hi) ? 'above' : 'below';
+  }
+
+  function extraDisorder(param, deviation) {
+    var above = (deviation === 'above');
+    if (param === 'pco2') {
+      return above ? 'an additional respiratory acidosis (relative hypoventilation)'
+                   : 'an additional respiratory alkalosis (relative hyperventilation)';
+    }
+    return above ? 'an additional metabolic alkalosis' : 'an additional metabolic acidosis';
+  }
+
+  function paramName(param) { return (param === 'pco2') ? 'PCO₂' : 'HCO₃'; }
+  function paramUnit(param) { return (param === 'pco2') ? ' mmHg' : ' mmol/L'; }
+
+  /* ---------- notes for a resolved arterial verdict ---------- */
+  function compNotes(kind, exp, actual, phWithinRange, status, sPh, deviationFallback) {
+    var notes = [];
+    var pn = exp ? paramName(exp.param) : (kind === 'metabolic' ? 'PCO₂' : 'HCO₃');
+    var organ = (kind === 'metabolic') ? 'respiratory' : 'renal';
+    var param = exp ? exp.param : (kind === 'metabolic' ? 'pco2' : 'hco3');
+    var dev = exp ? deviationOf(exp, actual) : deviationFallback;
+
+    if (exp) {
+      notes.push({ text: 'Measured ' + pn + ' ' + fmtNum(actual) + ' against an expected ' + fmtNum(exp.expected) +
+        ' (range ' + fmtRange(exp.lo, exp.hi) + ') → ' +
+        (dev === 'within' ? 'inside the expected range.' : dev + ' the expected range.') });
+    }
+
+    if (status === 'full') {
+      notes.push({ text: 'The ' + organ + ' response is what the equation predicts, and the pH ' + sPh + ' sits inside its reference range.' });
+      notes.push({ rule: true, text: 'Appropriate compensation confirmed by the equation, together with an in-range pH → fully compensated. The equation establishes this, never the pH on its own.' });
+    } else if (status === 'partial') {
+      notes.push({ text: 'The ' + organ + ' response is what the equation predicts, but the pH ' + sPh + ' is still outside its reference range.' });
+      notes.push({ rule: true, text: 'Appropriate compensation with an uncorrected pH → partially compensated.' });
+    } else if (status === 'uncompensated') {
+      notes.push({ text: pn + ' ' + fmtNum(actual) + ' has not moved out of its own reference range and falls short of the predicted response.' });
+      notes.push({ rule: true, text: 'No meaningful ' + organ + ' response → uncompensated. A sustained shortfall may itself represent ' + extraDisorder(param, dev) + '.' });
+    } else if (status === 'mixed') {
+      notes.push({ text: pn + ' ' + fmtNum(actual) + ' lies ' + dev + ' the window the equation predicts, so the change is larger or smaller than compensation alone would produce.' });
+      notes.push({ rule: true, text: 'Response outside the expected range → possible mixed disorder, suggesting ' + extraDisorder(param, dev) + '.' });
+    }
+    return notes;
+  }
+
+  /* =================== ABG pathway =================== */
+  function analyzeABG(v, ranges, duration) {
+    var r = ranges || defaults('ABG');
+    duration = duration || 'unknown';
+
+    var ph = v.ph, pco2 = v.pco2, hco3 = v.hco3;
+    var pco2Pos = position(pco2, r.pco2);
+    var hco3Pos = position(hco3, r.hco3);
+    var band = phBand(ph, r.ph, false);
+    var phWithinRange = !band.frank;
+    var sPh = fmtPh(ph), sCo2 = fmtNum(pco2), sHco3 = fmtNum(hco3);
+
+    var bothAbnormal = (pco2Pos !== 'normal' && hco3Pos !== 'normal');
+    var allNormal = phWithinRange && pco2Pos === 'normal' && hco3Pos === 'normal';
+    var cons = consistency(ph, pco2, hco3);
+
+    var details = [];
+
+    /* Step 1 - pH */
+    if (band.frank) {
+      details.push({ text: 'pH ' + sPh + ' is ' + (band.lean === 'acidosis' ? 'below ' + fmtPh(r.ph.low) + ' → acidemia.' : 'above ' + fmtPh(r.ph.high) + ' → alkalemia.') });
+    } else {
+      details.push({ text: 'pH ' + sPh + ' is within ' + fmtPh(r.ph.low) + '–' + fmtPh(r.ph.high) + ' → within the reference range' +
+        (band.lean === 'neutral' ? ', sitting on the ' + fmtPh(band.mid) + ' midpoint.'
+                                 : ', on the ' + (band.lean === 'acidosis' ? 'acid' : 'alkaline') + ' side of ' + fmtPh(band.mid) + '.') });
+    }
+
+    /* Step 2 - which parameter accounts for the pH */
+    function pco2Line() {
+      if (pco2Pos === 'high') return 'PCO₂ ' + sCo2 + ' is above ' + fmtNum(r.pco2.high) + '. Retained CO₂ generates carbonic acid, an acidifying (respiratory) effect.';
+      if (pco2Pos === 'low')  return 'PCO₂ ' + sCo2 + ' is below ' + fmtNum(r.pco2.low) + '. CO₂ blown off removes carbonic acid, an alkalizing (respiratory) effect.';
+      return 'PCO₂ ' + sCo2 + ' is within ' + fmtNum(r.pco2.low) + '–' + fmtNum(r.pco2.high) + ', so ventilation is not driving the pH.';
+    }
+    function hco3Line() {
+      if (hco3Pos === 'low')  return 'HCO₃ ' + sHco3 + ' is below ' + fmtNum(r.hco3.low) + '. Lost buffer base is an acidifying (metabolic) effect.';
+      if (hco3Pos === 'high') return 'HCO₃ ' + sHco3 + ' is above ' + fmtNum(r.hco3.high) + '. Gained buffer base is an alkalizing (metabolic) effect.';
+      return 'HCO₃ ' + sHco3 + ' is within ' + fmtNum(r.hco3.low) + '–' + fmtNum(r.hco3.high) + ', so the metabolic component is not driving the pH.';
+    }
+
+    var respMatches  = (band.lean === 'acidosis') ? (pco2Pos === 'high') : (band.lean === 'alkalosis' ? (pco2Pos === 'low') : false);
+    var metabMatches = (band.lean === 'acidosis') ? (hco3Pos === 'low')  : (band.lean === 'alkalosis' ? (hco3Pos === 'high') : false);
+    var word = (band.lean === 'acidosis') ? 'Acidosis' : 'Alkalosis';
+
+    var primary = null, kind = 'none', reason = '';
+
+    function resolve() {
+      if (respMatches && !metabMatches) {
+        kind = 'respiratory'; primary = (band.lean === 'acidosis') ? PRIMARY.respAcid : PRIMARY.respAlk; reason = 'resp';
+        details.push({ text: pco2Line() + ' This is the change that accounts for the pH, so the respiratory component is primary.' });
+        details.push({ text: hco3Line() + (hco3Pos === 'normal' ? '' : ' It opposes the pH, which is the pattern of a compensatory response.') });
+      } else if (metabMatches && !respMatches) {
+        kind = 'metabolic'; primary = (band.lean === 'acidosis') ? PRIMARY.metAcid : PRIMARY.metAlk; reason = 'metab';
+        details.push({ text: hco3Line() + ' This is the change that accounts for the pH, so the metabolic component is primary.' });
+        details.push({ text: pco2Line() + (pco2Pos === 'normal' ? '' : ' It opposes the pH, which is the pattern of a compensatory response.') });
+      } else if (respMatches && metabMatches) {
+        kind = 'mixed'; primary = PRIMARY.mixed; reason = 'both';
+        details.push({ text: pco2Line() });
+        details.push({ text: hco3Line() });
+        details.push({ text: 'Both components push the pH the same way, so neither is compensating for the other and no single primary disorder can be isolated.' });
+      } else {
+        kind = 'indeterminate'; primary = PRIMARY.indeterminate; reason = 'neither';
+        details.push({ text: pco2Line() });
+        details.push({ text: hco3Line() });
+        details.push({ text: 'Neither component changes in a way that accounts for this pH, so a primary disorder cannot be established from these three values.' });
+      }
+    }
+
+    if (band.frank) {
+      resolve();
+    } else if (allNormal) {
+      kind = 'none'; primary = PRIMARY.noneFound; reason = 'all-normal';
+      details.push({ text: pco2Line() });
+      details.push({ text: hco3Line() });
+      details.push({ text: 'All three values are inside their reference ranges.' });
+    } else if (!bothAbnormal) {
+      kind = 'indeterminate'; primary = PRIMARY.indeterminate; reason = 'one-abnormal';
+      details.push({ text: pco2Line() });
+      details.push({ text: hco3Line() });
+      details.push({ text: 'Only one component is abnormal while the pH is still in range, which is not enough to establish a primary disorder or a compensated one.' });
+    } else if (band.lean === 'neutral') {
+      kind = 'indeterminate'; primary = PRIMARY.indeterminate; reason = 'midpoint';
+      details.push({ text: pco2Line() });
+      details.push({ text: hco3Line() });
+      details.push({ text: 'Both components are abnormal, but a pH exactly on the ' + fmtPh(band.mid) + ' midpoint gives no direction, so the primary disorder is not determined automatically.' });
+    } else {
+      resolve();
+      if (kind === 'respiratory' || kind === 'metabolic') {
+        details.push({ text: 'With both components abnormal and the pH on the ' + (band.lean === 'acidosis' ? 'acid' : 'alkaline') +
+          ' side of ' + fmtPh(band.mid) + ', that lean identifies which component is primary — the pattern of a compensated disorder.' });
+      }
+    }
+
+    if (kind === 'respiratory' || kind === 'metabolic') {
+      details.push({ rule: true, text: 'Cross-check with the ROME mnemonic: ' +
+        (kind === 'respiratory' ? 'respiratory — opposite direction to the pH.' : 'metabolic — equal direction to the pH.') + ' Consistent with the above.' });
+    }
+
+    if (!cons.ok) {
+      details.push({ warn: true, text: 'Consistency check: these three values do not fit together — Henderson–Hasselbalch predicts a pH of about ' +
+        fmtPh(cons.predicted) + ' from this PCO₂ and HCO₃, ' + fmtPh(Math.abs(cons.delta)) +
+        ' from the entered pH. Re-check the entered values before relying on this interpretation.' });
+    }
+
+    /* ---------- compensation ---------- */
+    var comp = { rows: [], notes: [], needsDuration: false, duration: duration };
+
+    if (kind === 'metabolic') {
+      var exp = (band.lean === 'acidosis') ? expectMetAcidosis(hco3) : expectMetAlkalosis(hco3);
+      exp.ownRef = r.pco2;
+      exp.actual = pco2;
+      exp.actualLabel = 'Measured PCO₂';
+      exp.comparable = true;
+      exp.within = isWithin(pco2, exp.lo, exp.hi);
+      exp.deviation = deviationOf(exp, pco2);
+      exp.active = true;
+      exp.title = 'Expected respiratory compensation';
+      comp.rows.push(exp);
+      comp.key = classify(exp, pco2, phWithinRange);
+      comp.label = COMP[comp.key];
+      comp.notes = compNotes('metabolic', exp, pco2, phWithinRange, comp.key, sPh);
+    } else if (kind === 'respiratory') {
+      var dir = band.lean;
+      var acute = expectRespiratory(pco2, dir, 'acute');
+      var chronic = expectRespiratory(pco2, dir, 'chronic');
+      [acute, chronic].forEach(function (e) {
+        e.ownRef = r.hco3;
+        e.actual = hco3;
+        e.actualLabel = 'Measured HCO₃';
+        e.comparable = true;
+        e.within = isWithin(hco3, e.lo, e.hi);
+        e.deviation = deviationOf(e, hco3);
+        e.title = (e.duration === 'acute' ? 'Acute' : 'Chronic') + ' expectation';
+      });
+      var stA = classify(acute, hco3, phWithinRange);
+      var stC = classify(chronic, hco3, phWithinRange);
+
+      if (duration === 'acute' || duration === 'chronic') {
+        var chosen = (duration === 'acute') ? acute : chronic;
+        var other  = (duration === 'acute') ? chronic : acute;
+        var st     = (duration === 'acute') ? stA : stC;
+        chosen.active = true; other.active = false;
+        comp.rows.push(chosen, other);
+        comp.key = st;
+        comp.label = COMP[st];
+        comp.notes = compNotes('respiratory', chosen, hco3, phWithinRange, st, sPh);
+      } else {
+        acute.active = false; chronic.active = false;
+        comp.rows.push(acute, chronic);
+        if (stA === stC) {
+          comp.key = stA;
+          comp.label = COMP[stA];
+          comp.notes = compNotes('respiratory', null, hco3, phWithinRange, stA, sPh, deviationOf(acute, hco3));
+          comp.notes.unshift({ text: 'The acute and the chronic expectation classify this the same way, so the duration does not change the result here.' });
+        } else {
+          comp.key = 'indeterminate';
+          comp.label = COMP.indeterminate;
+          comp.needsDuration = true;
+          comp.notes = [
+            { text: 'Expected renal compensation differs for acute and chronic disease, and the two expectations disagree here, so no duration is assumed.' },
+            { text: 'Read as acute: ' + COMP[stA] + ' (expected HCO₃ ' + fmtRange(acute.lo, acute.hi) + ').' },
+            { text: 'Read as chronic: ' + COMP[stC] + ' (expected HCO₃ ' + fmtRange(chronic.lo, chronic.hi) + ').' },
+            { rule: true, text: 'Select Acute or Chronic above to classify the compensation.' }
+          ];
+        }
+      }
+    } else if (kind === 'mixed') {
+      comp.key = 'mixed';
+      comp.label = COMP.mixed;
+      comp.notes = [
+        { text: 'PCO₂ and HCO₃ are both abnormal in the same acid–base direction, so each acts as a primary disturbance rather than as compensation for the other.' },
+        { rule: true, text: 'No compensation equation applies: there is no single primary disorder to compensate for.' }
+      ];
+    } else if (reason === 'all-normal') {
+      comp.key = 'none';
+      comp.label = COMP.none;
+      comp.notes = [{ text: 'All three values are inside their reference ranges, so there is no primary disorder whose compensation could be assessed.' }];
+    } else {
+      comp.key = 'indeterminate';
+      comp.label = COMP.indeterminate;
+      comp.notes = [
+        { text: 'Compensation can only be graded against a single established primary disorder, and these three values do not establish one.' },
+        { rule: true, text: 'No compensation equation is applied rather than forcing a classification.' }
+      ];
+    }
+
+    return {
+      sample: 'ABG',
+      ranges: r,
+      inputs: { ph: sPh, pco2: sCo2, hco3: sHco3 },
+      band: band,
+      phStatus: band.frank ? band.lean : 'normal',
+      pco2Status: pco2Pos,
+      hco3Status: hco3Pos,
+      primary: primary,
+      primaryKind: kind,
+      primaryReason: reason,
+      subtitle: '',
+      tone: (kind === 'respiratory' || kind === 'metabolic') ? band.lean : (kind === 'none' ? 'normal' : 'indeterminate'),
+      details: details,
+      compensation: comp,
+      consistency: cons
+    };
+  }
+
+  /* =================== VBG pathway =================== */
+  /* A venous sample identifies a pattern. Arterial compensation equations are
+     never applied to a venous PCO2, and no arterial-venous conversion is used. */
+  function analyzeVBG(v, ranges) {
+    var r = ranges || defaults('VBG');
+
+    var ph = v.ph, pco2 = v.pco2, hco3 = v.hco3;
+    var pco2Pos = position(pco2, r.pco2);
+    var hco3Pos = position(hco3, r.hco3);
+    var band = phBand(ph, r.ph, true);
+    var sPh = fmtPh(ph), sCo2 = fmtNum(pco2), sHco3 = fmtNum(hco3);
+
+    var bothAbnormal = (pco2Pos !== 'normal' && hco3Pos !== 'normal');
+    var allNormal = !band.frank && pco2Pos === 'normal' && hco3Pos === 'normal';
+    var cons = consistency(ph, pco2, hco3);
+
+    var details = [];
+
+    if (band.frank) {
+      details.push({ text: 'Venous pH ' + sPh + ' is ' + (band.lean === 'acidosis'
+        ? 'below the venous reference range (' + fmtPh(r.ph.low) + '–' + fmtPh(r.ph.high) + ') → venous acidemia.'
+        : 'above the venous reference range (' + fmtPh(r.ph.low) + '–' + fmtPh(r.ph.high) + ') → venous alkalemia.') });
+    } else {
+      details.push({ text: 'Venous pH ' + sPh + ' is within the venous reference range (' + fmtPh(r.ph.low) + '–' + fmtPh(r.ph.high) + ')' +
+        (band.lean === 'neutral' ? ', on the ' + fmtPh(band.mid) + ' midpoint.'
+                                 : ', on the ' + (band.lean === 'acidosis' ? 'acid' : 'alkaline') + ' side of ' + fmtPh(band.mid) + '.') });
+    }
+
+    function pco2Line() {
+      if (pco2Pos === 'high') return 'Venous PCO₂ ' + sCo2 + ' is above the venous range (' + fmtNum(r.pco2.low) + '–' + fmtNum(r.pco2.high) + '), an acidifying respiratory pattern.';
+      if (pco2Pos === 'low')  return 'Venous PCO₂ ' + sCo2 + ' is below the venous range (' + fmtNum(r.pco2.low) + '–' + fmtNum(r.pco2.high) + '), an alkalizing respiratory pattern.';
+      return 'Venous PCO₂ ' + sCo2 + ' is within the venous range (' + fmtNum(r.pco2.low) + '–' + fmtNum(r.pco2.high) + ').';
+    }
+    function hco3Line() {
+      if (hco3Pos === 'low')  return 'HCO₃ ' + sHco3 + ' is below the range in use (' + fmtNum(r.hco3.low) + '–' + fmtNum(r.hco3.high) + '), an acidifying metabolic pattern.';
+      if (hco3Pos === 'high') return 'HCO₃ ' + sHco3 + ' is above the range in use (' + fmtNum(r.hco3.low) + '–' + fmtNum(r.hco3.high) + '), an alkalizing metabolic pattern.';
+      return 'HCO₃ ' + sHco3 + ' is within the range in use (' + fmtNum(r.hco3.low) + '–' + fmtNum(r.hco3.high) + ').';
+    }
+
+    var respMatches  = (band.lean === 'acidosis') ? (pco2Pos === 'high') : (band.lean === 'alkalosis' ? (pco2Pos === 'low') : false);
+    var metabMatches = (band.lean === 'acidosis') ? (hco3Pos === 'low')  : (band.lean === 'alkalosis' ? (hco3Pos === 'high') : false);
+
+    var primary = PRIMARY.indeterminate, kind = 'indeterminate', reason = '';
+
+    function resolve() {
+      if (metabMatches && !respMatches) {
+        kind = 'metabolic'; reason = 'metab';
+        primary = (band.lean === 'acidosis') ? PRIMARY.vMetAcid : PRIMARY.vMetAlk;
+        details.push({ text: hco3Line() + ' This is the component that accounts for the venous pH.' });
+        details.push({ text: pco2Line() });
+      } else if (respMatches && !metabMatches) {
+        kind = 'respiratory'; reason = 'resp';
+        primary = (band.lean === 'acidosis') ? PRIMARY.vRespAcid : PRIMARY.vRespAlk;
+        details.push({ text: pco2Line() + ' This is the component that accounts for the venous pH.' });
+        details.push({ text: hco3Line() });
+        details.push({ warn: true, text: TEXT.vbgRespCaution });
+      } else if (respMatches && metabMatches) {
+        kind = 'mixed'; reason = 'both';
+        primary = PRIMARY.vMixed;
+        details.push({ text: pco2Line() });
+        details.push({ text: hco3Line() });
+        details.push({ text: 'Both components move the venous pH the same way, so neither is compensating for the other.' });
+      } else {
+        kind = 'indeterminate'; reason = 'neither';
+        primary = PRIMARY.indeterminate;
+        details.push({ text: pco2Line() });
+        details.push({ text: hco3Line() });
+        details.push({ text: 'Neither component accounts for this venous pH, so no pattern can be identified from these three values.' });
+      }
+    }
+
+    if (band.frank) {
+      resolve();
+    } else if (allNormal) {
+      kind = 'none'; reason = 'all-normal'; primary = PRIMARY.noneFound;
+      details.push({ text: pco2Line() });
+      details.push({ text: hco3Line() });
+      details.push({ text: 'All three venous values are inside the ranges in use.' });
+    } else if (!bothAbnormal || band.lean === 'neutral') {
+      kind = 'indeterminate'; reason = !bothAbnormal ? 'one-abnormal' : 'midpoint';
+      primary = PRIMARY.indeterminate;
+      details.push({ text: pco2Line() });
+      details.push({ text: hco3Line() });
+      details.push({ text: !bothAbnormal
+        ? 'With the venous pH in range and only one component abnormal, no pattern can be established.'
+        : 'Both components are abnormal, but a venous pH on the ' + fmtPh(band.mid) + ' midpoint gives no direction to work from.' });
+    } else {
+      resolve();
+    }
+
+    if (!cons.ok) {
+      details.push({ warn: true, text: 'Consistency check: these three values do not fit together — Henderson–Hasselbalch predicts a pH of about ' +
+        fmtPh(cons.predicted) + ' from this PCO₂ and HCO₃, ' + fmtPh(Math.abs(cons.delta)) +
+        ' from the entered pH. Re-check the entered values before relying on this interpretation.' });
+    }
+
+    /* ---------- VBG compensation: never graded from venous PCO2 ---------- */
+    var comp = { rows: [], notes: [], needsDuration: false, duration: 'n/a' };
+
+    if (kind === 'metabolic') {
+      var exp = (band.lean === 'acidosis') ? expectMetAcidosis(hco3) : expectMetAlkalosis(hco3);
+      exp.actual = pco2;
+      exp.actualLabel = 'Measured venous PCO₂';
+      exp.comparable = false;      /* arterial expectation vs venous measurement */
+      exp.within = null;
+      exp.deviation = 'n/a';
+      exp.active = true;
+      exp.expectedLabel = 'Expected arterial PCO₂';
+      exp.title = 'Expected arterial compensation (reference only)';
+      comp.rows.push(exp);
+      comp.key = 'limited';
+      comp.label = COMP.limited;
+      comp.notes = [
+        { text: 'The equation predicts an expected arterial PCO₂ of ' + fmtNum(exp.expected) + ' mmHg (range ' + fmtRange(exp.lo, exp.hi) + ') for an HCO₃ of ' + fmtNum(hco3) + '. That is an arterial figure, shown for reference only.' },
+        { rule: true, text: TEXT.vbgMetabolic },
+        { text: 'The measured venous PCO₂ of ' + sCo2 + ' mmHg is not compared with it: the arterial–venous PCO₂ difference is variable, and no fixed conversion is applied.' },
+        { text: TEXT.vbgLimited }
+      ];
+    } else if (kind === 'respiratory') {
+      comp.key = 'limited';
+      comp.label = COMP.limited;
+      comp.notes = [
+        { text: 'The venous values suggest a respiratory pattern, but arterial compensation equations are not applied to a venous PCO₂, so no expected range is calculated here.' },
+        { rule: true, text: TEXT.vbgMetabolic },
+        { text: TEXT.vbgRespCaution },
+        { text: TEXT.vbgLimited }
+      ];
+    } else if (reason === 'all-normal') {
+      comp.key = 'none';
+      comp.label = COMP.none;
+      comp.notes = [
+        { text: 'All three venous values are inside the ranges in use, so there is no pattern whose compensation could be considered.' },
+        { text: TEXT.vbgLimited }
+      ];
+    } else {
+      comp.key = 'limited';
+      comp.label = COMP.limited;
+      comp.notes = [
+        { text: kind === 'mixed'
+          ? 'A mixed pattern is suspected, so there is no single disorder to assess compensation against.'
+          : 'No single pattern is established, so there is nothing to assess compensation against.' },
+        { text: TEXT.vbgLimited }
+      ];
+    }
+
+    return {
+      sample: 'VBG',
+      ranges: r,
+      inputs: { ph: sPh, pco2: sCo2, hco3: sHco3 },
+      band: band,
+      phStatus: band.frank ? band.lean : 'normal',
+      pco2Status: pco2Pos,
+      hco3Status: hco3Pos,
+      primary: primary,
+      primaryKind: kind,
+      primaryReason: reason,
+      subtitle: 'Venous sample — pattern only. Venous reference ranges are approximate and vary between laboratories, sampling sites and patient populations.',
+      tone: (kind === 'metabolic' || kind === 'respiratory') ? band.lean : (kind === 'none' ? 'normal' : 'indeterminate'),
+      details: details,
+      compensation: comp,
+      consistency: cons
+    };
+  }
+
+  function analyze(sample, values, ranges, duration) {
+    return (sample === 'VBG') ? analyzeVBG(values, ranges) : analyzeABG(values, ranges, duration);
+  }
+
+  return {
+    DEFAULTS: DEFAULTS, LIMITS: LIMITS, COMP: COMP, PRIMARY: PRIMARY, TEXT: TEXT, BASE: BASE,
+    defaults: defaults, cloneRanges: cloneRanges,
+    validate: validate, validateField: validateField, validateRanges: validateRanges,
+    consistency: consistency, phBand: phBand,
+    expectMetAcidosis: expectMetAcidosis, expectMetAlkalosis: expectMetAlkalosis, expectRespiratory: expectRespiratory,
+    analyze: analyze, analyzeABG: analyzeABG, analyzeVBG: analyzeVBG,
+    fmtNum: fmtNum, fmtPh: fmtPh, fmtRange: fmtRange, paramName: paramName, paramUnit: paramUnit
+  };
+})();
+if (typeof module !== 'undefined' && module.exports) { module.exports = BGA; }
+/* BGA_ENGINE_END */
+</script>
+
+<script>
+/* ===== UI layer: reads values, calls the engine, renders. No clinical rules here. ===== */
+(function () {
+  'use strict';
+
+  var STORE_KEY = 'bga-ranges-v1';
+  var keys = ['ph', 'pco2', 'hco3'];
+  var form = document.getElementById('bgForm');
+  var inputs = { ph: document.getElementById('ph'), pco2: document.getElementById('pco2'), hco3: document.getElementById('hco3') };
+  var errs = { ph: document.getElementById('err-ph'), pco2: document.getElementById('err-pco2'), hco3: document.getElementById('err-hco3') };
+  var hints = { ph: document.getElementById('hint-ph'), pco2: document.getElementById('hint-pco2'), hco3: document.getElementById('hint-hco3') };
+  var resultEl = document.getElementById('result');
+  var banner = document.getElementById('banner');
+  var dxEl = document.getElementById('dx');
+  var dxSub = document.getElementById('dxSub');
+  var detailsEl = document.getElementById('details');
+  var csEl = document.getElementById('cs');
+  var durationBox = document.getElementById('durationBox');
+  var expRowsEl = document.getElementById('expRows');
+  var cnotesEl = document.getElementById('cnotes');
+  var sampleNote = document.getElementById('sampleNote');
+  var setNote = document.getElementById('setNote');
+  var setMsg = document.getElementById('setMsg');
+  var exList = document.getElementById('exList');
+  var shown = false;
+
+  var EXAMPLES = {
+    ABG: [
+      { t: 'Metabolic acidosis', v: [7.25, 40, 18] },
+      { t: 'Metabolic acidosis (compensating)', v: [7.25, 29, 14] },
+      { t: 'Respiratory acidosis', v: [7.37, 60, 32] },
+      { t: 'Respiratory alkalosis', v: [7.52, 30, 22] },
+      { t: 'Metabolic alkalosis', v: [7.50, 47, 34] },
+      { t: 'Mixed', v: [7.09, 55, 16] },
+      { t: 'All normal', v: [7.40, 40, 24] }
+    ],
+    VBG: [
+      { t: 'Venous acidemia, metabolic', v: [7.12, 45, 14] },
+      { t: 'Venous acidemia, respiratory', v: [7.22, 70, 26] },
+      { t: 'Venous alkalemia', v: [7.48, 44, 34] },
+      { t: 'Mixed pattern', v: [7.10, 60, 18] },
+      { t: 'All within venous range', v: [7.36, 46, 25] }
+    ]
+  };
+
+  /* ----- reference range state ----- */
+  var ranges = { ABG: BGA.defaults('ABG'), VBG: BGA.defaults('VBG') };
+  try {
+    var saved = window.localStorage.getItem(STORE_KEY);
+    if (saved) {
+      var parsed = JSON.parse(saved);
+      ['ABG', 'VBG'].forEach(function (s) {
+        if (!parsed || !parsed[s]) return;
+        var chk = BGA.validateRanges(parsed[s]);
+        if (chk.ok) ranges[s] = chk.ranges;
+      });
+    }
+  } catch (e) { /* storage unavailable or corrupt: defaults stand */ }
+
+  function persist() {
+    try { window.localStorage.setItem(STORE_KEY, JSON.stringify(ranges)); } catch (e) { /* ignore */ }
+  }
+
+  function sample() {
+    var sel = document.querySelector('input[name="sample"]:checked');
+    return sel ? sel.value : 'ABG';
+  }
+  function duration() {
+    var sel = document.querySelector('input[name="duration"]:checked');
+    return sel ? sel.value : 'unknown';
+  }
+  function active() { return ranges[sample()]; }
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+
+  /* ----- small subtle reference text under each input ----- */
+  function paintHints() {
+    var r = active(), s = sample();
+    var approx = (s === 'VBG') ? 'approx. ' : '';
+    hints.ph.textContent = 'Normal ' + approx + BGA.fmtPh(r.ph.low) + '–' + BGA.fmtPh(r.ph.high);
+    hints.pco2.textContent = 'Normal ' + approx + BGA.fmtNum(r.pco2.low) + '–' + BGA.fmtNum(r.pco2.high) + ' mmHg';
+    hints.hco3.textContent = 'Normal ' + approx + BGA.fmtNum(r.hco3.low) + '–' + BGA.fmtNum(r.hco3.high) + ' mmol/L';
+    sampleNote.textContent = (s === 'ABG')
+      ? 'Arterial sample. PCO₂ is interpreted as an arterial value and the full arterial compensation equations are applied.'
+      : 'Venous sample. PCO₂ is interpreted as a venous value: a separate pathway is used, and venous reference ranges are approximate and vary between laboratories, sampling sites and patient populations.';
+    setNote.innerHTML = 'Editing the <b>' + s + '</b> reference ranges' +
+      (s === 'VBG' ? ', which are approximate defaults only — venous ranges vary between laboratories, sampling sites and patient populations, so set them to your own laboratory’s values.' : '.') +
+      ' Saved in this browser only.';
+    paintSettings();
+  }
+
+  function paintSettings() {
+    var r = active();
+    document.getElementById('s-ph-low').value = r.ph.low;
+    document.getElementById('s-ph-high').value = r.ph.high;
+    document.getElementById('s-pco2-low').value = r.pco2.low;
+    document.getElementById('s-pco2-high').value = r.pco2.high;
+    document.getElementById('s-hco3-low').value = r.hco3.low;
+    document.getElementById('s-hco3-high').value = r.hco3.high;
+  }
+
+  function paintExamples() {
+    exList.innerHTML = '';
+    EXAMPLES[sample()].forEach(function (ex) {
+      var b = el('button', 'ex', ex.t);
+      b.type = 'button';
+      b.addEventListener('click', function () {
+        inputs.ph.value = ex.v[0]; inputs.pco2.value = ex.v[1]; inputs.hco3.value = ex.v[2];
+        var unk = document.querySelector('input[name="duration"][value="unknown"]');
+        if (unk) unk.checked = true;
+        run(true);
+      });
+      exList.appendChild(b);
+    });
+  }
+
+  /* ----- rendering ----- */
+  function clearErrors() {
+    keys.forEach(function (k) { errs[k].textContent = ''; inputs[k].classList.remove('invalid'); });
+  }
+
+  function toneFor(key, res) {
+    if (key === 'ph') {
+      if (res.phStatus === 'acidosis') return 'acid';
+      if (res.phStatus === 'alkalosis') return 'alk';
+      return 'norm';
+    }
+    var s = (key === 'pco2') ? res.pco2Status : res.hco3Status;
+    if (s === 'normal') return 'norm';
+    if (key === 'pco2') return (s === 'high') ? 'acid' : 'alk';
+    return (s === 'low') ? 'acid' : 'alk';
+  }
+
+  function statusWord(key, res) {
+    if (key === 'ph') return res.band.label;
+    var s = (key === 'pco2') ? res.pco2Status : res.hco3Status;
+    return (s === 'high') ? 'High' : (s === 'low' ? 'Low' : 'Normal');
+  }
+
+  function cell(parent, label, value, tone) {
+    var d = el('div');
+    d.appendChild(el('span', 'k', label));
+    d.appendChild(el('span', 'v' + (tone ? ' ' + tone : ''), value));
+    parent.appendChild(d);
+  }
+
+  function renderList(target, items) {
+    target.innerHTML = '';
+    items.forEach(function (i) {
+      target.appendChild(el('li', i.rule ? 'rule' : (i.warn ? 'warn' : null), i.text));
+    });
+  }
+
+  function render(res) {
+    dxEl.textContent = res.primary;
+    dxSub.textContent = res.subtitle || '';
+    dxSub.style.display = res.subtitle ? '' : 'none';
+    banner.className = 'banner ' + ({ acidosis: 'acid', alkalosis: 'alk', normal: 'norm', indeterminate: 'indet' })[res.tone];
+
+    keys.forEach(function (k) {
+      document.getElementById('v-' + k).textContent = res.inputs[k];
+      var pill = document.getElementById('p-' + k);
+      pill.textContent = statusWord(k, res);
+      pill.className = 'pill ' + toneFor(k, res);
+    });
+
+    renderList(detailsEl, res.details);
+
+    var c = res.compensation;
+    csEl.textContent = c.label;
+    csEl.className = 'chip ' + c.key;
+    durationBox.hidden = !(res.sample === 'ABG' && res.primaryKind === 'respiratory');
+
+    expRowsEl.innerHTML = '';
+    c.rows.forEach(function (row) {
+      var dim = (res.sample === 'ABG' && res.primaryKind === 'respiratory' && c.duration !== 'unknown' && !row.active);
+      var box = el('div', 'exprow' + (row.active ? ' active' : (dim ? ' dim' : '')));
+      var head = el('div', 'exphead');
+      head.appendChild(el('span', null, row.title));
+      if (row.active && res.primaryKind === 'respiratory' && res.sample === 'ABG') head.appendChild(el('span', 'tag', 'selected'));
+      box.appendChild(head);
+
+      var grid = el('div', 'expgrid');
+      var unit = BGA.paramUnit(row.param);
+      cell(grid, row.actualLabel, BGA.fmtNum(row.actual) + unit);
+      cell(grid, row.expectedLabel || ('Expected ' + BGA.paramName(row.param)), BGA.fmtNum(row.expected) + unit);
+      cell(grid, 'Expected range', BGA.fmtRange(row.lo, row.hi) + unit);
+      if (row.comparable) {
+        cell(grid, 'Response appropriate?', row.within ? 'Yes' : ('No — ' + row.deviation), row.within ? 'yes' : 'no');
+      } else {
+        cell(grid, 'Response appropriate?', 'Not comparable with a venous PCO₂', 'na');
+      }
+      box.appendChild(grid);
+      box.appendChild(el('div', 'formula', row.formula));
+      expRowsEl.appendChild(box);
+    });
+
+    renderList(cnotesEl, c.notes);
+    resultEl.hidden = false;
+    shown = true;
+  }
+
+  function run(scrollTo) {
+    var check = BGA.validate({ ph: inputs.ph.value, pco2: inputs.pco2.value, hco3: inputs.hco3.value });
+    clearErrors();
+    if (!check.ok) {
+      keys.forEach(function (k) {
+        if (check.errors[k]) { errs[k].textContent = check.errors[k]; inputs[k].classList.add('invalid'); }
+      });
+      resultEl.hidden = true;
+      shown = false;
+      var first = keys.filter(function (k) { return check.errors[k]; })[0];
+      if (first) inputs[first].focus();
+      return;
+    }
+    render(BGA.analyze(sample(), check.values, active(), duration()));
+    if (scrollTo && window.innerWidth < 640) resultEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function refresh() {
+    if (!shown) return;
+    var check = BGA.validate({ ph: inputs.ph.value, pco2: inputs.pco2.value, hco3: inputs.hco3.value });
+    if (check.ok) { clearErrors(); render(BGA.analyze(sample(), check.values, active(), duration())); }
+  }
+
+  /* ----- events ----- */
+  form.addEventListener('submit', function (e) { e.preventDefault(); run(true); });
+
+  document.getElementById('resetBtn').addEventListener('click', function () {
+    keys.forEach(function (k) { inputs[k].value = ''; });
+    var unk = document.querySelector('input[name="duration"][value="unknown"]');
+    if (unk) unk.checked = true;
+    clearErrors();
+    resultEl.hidden = true;
+    shown = false;
+    inputs.ph.focus();
+  });
+
+  keys.forEach(function (k) { inputs[k].addEventListener('input', refresh); });
+
+  Array.prototype.forEach.call(document.querySelectorAll('input[name="duration"]'), function (r) {
+    r.addEventListener('change', refresh);
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll('input[name="sample"]'), function (r) {
+    r.addEventListener('change', function () {
+      setMsg.textContent = '';
+      paintHints();
+      paintExamples();
+      refresh();
+    });
+  });
+
+  document.getElementById('saveRanges').addEventListener('click', function () {
+    var raw = {
+      ph:   { low: document.getElementById('s-ph-low').value,   high: document.getElementById('s-ph-high').value },
+      pco2: { low: document.getElementById('s-pco2-low').value, high: document.getElementById('s-pco2-high').value },
+      hco3: { low: document.getElementById('s-hco3-low').value, high: document.getElementById('s-hco3-high').value }
+    };
+    var chk = BGA.validateRanges(raw);
+    if (!chk.ok) { setMsg.className = 'seterr'; setMsg.textContent = chk.error; return; }
+    ranges[sample()] = chk.ranges;
+    persist();
+    setMsg.className = 'setok';
+    setMsg.textContent = 'Saved.';
+    paintHints();
+    refresh();
+  });
+
+  document.getElementById('defaultRanges').addEventListener('click', function () {
+    ranges[sample()] = BGA.defaults(sample());
+    persist();
+    setMsg.className = 'setok';
+    setMsg.textContent = 'Defaults restored.';
+    paintHints();
+    refresh();
+  });
+
+  paintHints();
+  paintExamples();
+})();
+</script>
+</body>
+</html>
