@@ -46,6 +46,19 @@
   .field input{width:100%;padding:11px 12px;border:1px solid #c9d4e0;border-radius:9px;font:inherit;font-variant-numeric:tabular-nums;color:var(--ink);background:#fff;transition:border-color .15s,box-shadow .15s;}
   .field input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(43,124,211,.16);}
   .field input.invalid{border-color:var(--red);box-shadow:0 0 0 3px rgba(198,40,40,.12);}
+  /* proximity indicator: visual only */
+  .field input.px-normal{border-color:#16A34A;}
+  .field input.px-near{border-color:#2563EB;}
+  .field input.px-moderate{border-color:#F59E0B;}
+  .field input.px-significant{border-color:#DC2626;}
+  .prox{display:none;align-items:center;gap:5px;margin-left:7px;font-weight:600;}
+  .prox.on{display:inline-flex;}
+  .prox::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor;flex:0 0 auto;}
+  .prox.px-normal{color:#16A34A;}
+  .prox.px-near{color:#2563EB;}
+  .prox.px-moderate{color:#B45309;}
+  .prox.px-moderate::before{background:#F59E0B;}
+  .prox.px-significant{color:#DC2626;}
   .hint{font-size:.78rem;color:var(--muted);margin-top:5px;font-variant-numeric:tabular-nums;}
   .err{color:var(--red);font-size:.78rem;margin-top:3px;min-height:1px;}
 
@@ -177,19 +190,19 @@
         <label for="ph">pH</label>
         <input id="ph" type="number" step="0.01" inputmode="decimal" placeholder="7.25" autocomplete="off">
         <div class="err" id="err-ph"></div>
-        <div class="hint" id="hint-ph"></div>
+        <div class="hint"><span id="hint-ph"></span><span class="prox" id="prox-ph"></span></div>
       </div>
       <div class="field">
         <label for="pco2">PCO<sub>2</sub> (mmHg)</label>
         <input id="pco2" type="number" step="0.1" inputmode="decimal" placeholder="40" autocomplete="off">
         <div class="err" id="err-pco2"></div>
-        <div class="hint" id="hint-pco2"></div>
+        <div class="hint"><span id="hint-pco2"></span><span class="prox" id="prox-pco2"></span></div>
       </div>
       <div class="field">
         <label for="hco3">HCO<sub>3</sub> (mmol/L)</label>
         <input id="hco3" type="number" step="0.1" inputmode="decimal" placeholder="18" autocomplete="off">
         <div class="err" id="err-hco3"></div>
-        <div class="hint" id="hint-hco3"></div>
+        <div class="hint"><span id="hint-hco3"></span><span class="prox" id="prox-hco3"></span></div>
       </div>
     </div>
 
@@ -489,6 +502,37 @@ var BGA = (function () {
       notes.push({ rule: true, text: 'Response outside the expected range → possible mixed disorder, suggesting ' + extraDisorder(param, dev) + '.' });
     }
     return notes;
+  }
+
+  /* ---------------------------------------------------------------
+     VISUAL PROXIMITY INDICATOR -- presentation only.
+     Reports how far a value sits from the nearest boundary of the
+     reference range in use. Deliberately NOT referenced by
+     analyzeABG, analyzeVBG, classify, or any expectation function, so
+     it cannot influence a primary disorder or a compensation verdict.
+     Distance from the reference range is not clinical severity.
+     --------------------------------------------------------------- */
+  var PROX_THRESHOLDS = { ph: [0.02, 0.05], pco2: [2, 5], hco3: [2, 5] };
+
+  var PROX_STATES = {
+    normal:      { label: 'Normal',                  color: '#16A34A' },
+    near:        { label: 'Near normal',             color: '#2563EB' },
+    moderate:    { label: 'Moderately abnormal',     color: '#F59E0B' },
+    significant: { label: 'Significantly abnormal',  color: '#DC2626' }
+  };
+
+  function proximity(value, key, ranges) {
+    if (typeof value !== 'number' || !isFinite(value)) return null;
+    var th = PROX_THRESHOLDS[key];
+    if (!th) return null;
+    var ref = (ranges || DEFAULTS.ABG)[key];
+    if (isWithin(value, ref.low, ref.high)) {
+      return { state: 'normal', distance: 0, direction: 'within', low: ref.low, high: ref.high };
+    }
+    var below = value < ref.low;
+    var d = below ? (ref.low - value) : (value - ref.high);
+    var state = (d <= th[0] + EPS) ? 'near' : ((d <= th[1] + EPS) ? 'moderate' : 'significant');
+    return { state: state, distance: d, direction: below ? 'below' : 'above', low: ref.low, high: ref.high };
   }
 
   /* =================== ABG pathway =================== */
@@ -870,6 +914,7 @@ var BGA = (function () {
     consistency: consistency, phBand: phBand,
     expectMetAcidosis: expectMetAcidosis, expectMetAlkalosis: expectMetAlkalosis, expectRespiratory: expectRespiratory,
     analyze: analyze, analyzeABG: analyzeABG, analyzeVBG: analyzeVBG,
+    proximity: proximity, PROX_STATES: PROX_STATES, PROX_THRESHOLDS: PROX_THRESHOLDS,
     fmtNum: fmtNum, fmtPh: fmtPh, fmtRange: fmtRange, paramName: paramName, paramUnit: paramUnit
   };
 })();
@@ -898,6 +943,7 @@ if (typeof module !== 'undefined' && module.exports) { module.exports = BGA; }
   var expRowsEl = document.getElementById('expRows');
   var cnotesEl = document.getElementById('cnotes');
   var sampleNote = document.getElementById('sampleNote');
+  var proxEls = { ph: document.getElementById('prox-ph'), pco2: document.getElementById('prox-pco2'), hco3: document.getElementById('prox-hco3') };
   var setNote = document.getElementById('setNote');
   var setMsg = document.getElementById('setMsg');
   var shown = false;
@@ -952,6 +998,7 @@ if (typeof module !== 'undefined' && module.exports) { module.exports = BGA; }
       (s === 'VBG' ? ', which are approximate defaults only — venous ranges vary between laboratories, sampling sites and patient populations, so set them to your own laboratory’s values.' : '.') +
       ' Saved in this browser only.';
     paintSettings();
+    paintProximity();
   }
 
   function paintSettings() {
@@ -964,6 +1011,41 @@ if (typeof module !== 'undefined' && module.exports) { module.exports = BGA; }
     document.getElementById('s-hco3-high').value = r.hco3.high;
   }
 
+
+  /* ----- proximity indicator (presentation only; never feeds the analysis) ----- */
+  var PX = ['px-normal', 'px-near', 'px-moderate', 'px-significant'];
+  var UNIT = { ph: '', pco2: ' mmHg', hco3: ' mmol/L' };
+
+  function paintProximity() {
+    var r = active();
+    keys.forEach(function (k) {
+      var inp = inputs[k], chip = proxEls[k];
+      PX.forEach(function (c) { inp.classList.remove(c); chip.classList.remove(c); });
+      chip.classList.remove('on');
+      chip.textContent = '';
+      inp.removeAttribute('title');
+
+      var chk = BGA.validateField(inp.value, k);
+      if (!chk.ok) return;                       /* empty or invalid: no indicator */
+      var p = BGA.proximity(chk.value, k, r);
+      if (!p) return;
+
+      var cls = 'px-' + p.state;
+      inp.classList.add(cls);
+      chip.classList.add(cls, 'on');
+      chip.textContent = BGA.PROX_STATES[p.state].label;
+
+      var span = (k === 'ph' ? BGA.fmtPh(p.low) + '\u2013' + BGA.fmtPh(p.high)
+                             : BGA.fmtNum(p.low) + '\u2013' + BGA.fmtNum(p.high)) + UNIT[k];
+      if (p.direction === 'within') {
+        inp.title = 'Within the ' + span + ' reference range in use';
+      } else {
+        var d = (k === 'ph') ? String(Math.round(p.distance * 1000) / 1000) : BGA.fmtNum(p.distance);
+        inp.title = d + UNIT[k] + ' ' + p.direction + ' the ' + span + ' reference range in use'
+                  + ' \u2014 distance from the range, not clinical severity';
+      }
+    });
+  }
 
   /* ----- rendering ----- */
   function clearErrors() {
@@ -1052,6 +1134,7 @@ if (typeof module !== 'undefined' && module.exports) { module.exports = BGA; }
   }
 
   function run(scrollTo) {
+    paintProximity();
     var check = BGA.validate({ ph: inputs.ph.value, pco2: inputs.pco2.value, hco3: inputs.hco3.value });
     clearErrors();
     if (!check.ok) {
@@ -1082,12 +1165,15 @@ if (typeof module !== 'undefined' && module.exports) { module.exports = BGA; }
     var unk = document.querySelector('input[name="duration"][value="unknown"]');
     if (unk) unk.checked = true;
     clearErrors();
+    paintProximity();
     resultEl.hidden = true;
     shown = false;
     inputs.ph.focus();
   });
 
-  keys.forEach(function (k) { inputs[k].addEventListener('input', refresh); });
+  keys.forEach(function (k) {
+    inputs[k].addEventListener('input', function () { paintProximity(); refresh(); });
+  });
 
   Array.prototype.forEach.call(document.querySelectorAll('input[name="duration"]'), function (r) {
     r.addEventListener('change', refresh);
