@@ -190,10 +190,14 @@
   .banner .sub{font-size:13px;margin-top:var(--s2);color:var(--slate);max-width:72ch;}
   /* clinical tone: a restrained accent rail, the interface stays light */
   .banner{border-inline-start:4px solid var(--border);}
-  .banner.acid{border-inline-start-color:var(--error);}
-  .banner.alk{border-inline-start-color:var(--primary);background:var(--ice);}
-  .banner.norm{border-inline-start-color:var(--success);}
-  .banner.indet{border-inline-start-color:var(--warning);}
+  .banner.sv-normal{border-inline-start-color:var(--px-normal);}
+  .banner.sv-near{border-inline-start-color:var(--px-near);}
+  .banner.sv-moderate{border-inline-start-color:var(--px-moderate);}
+  .banner.sv-significant{border-inline-start-color:var(--px-significant);}
+  .banner.sv-normal .dx{color:var(--px-normal);}
+  .banner.sv-near .dx{color:var(--px-near);}
+  .banner.sv-moderate .dx{color:var(--px-moderate-ink);}
+  .banner.sv-significant .dx{color:var(--px-significant);}
 
   .statuses{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border);}
   .st{background:var(--white);padding:var(--s3) var(--s4);}
@@ -211,15 +215,6 @@
   .block li.rule{font-weight:600;}
   .block li.warn{color:var(--warning);font-weight:600;}
 
-  /* severity classification */
-  .sevchip{display:inline-flex;align-items:center;gap:var(--s2);padding:6px var(--s4);border-radius:var(--r-pill);font-size:16px;font-weight:600;border:1px solid transparent;}
-  .sevchip::before{content:'';width:9px;height:9px;border-radius:50%;background:currentColor;flex:0 0 auto;}
-  .sevchip.sv-normal{color:var(--px-normal);background:rgba(22,163,74,.08);border-color:rgba(22,163,74,.32);}
-  .sevchip.sv-near{color:var(--px-near);background:rgba(37,99,235,.07);border-color:rgba(37,99,235,.3);}
-  .sevchip.sv-moderate{color:var(--px-moderate-ink);background:rgba(245,158,11,.11);border-color:rgba(245,158,11,.42);}
-  .sevchip.sv-moderate::before{background:var(--px-moderate);}
-  .sevchip.sv-significant{color:var(--px-significant);background:rgba(220,38,38,.07);border-color:rgba(220,38,38,.3);}
-  .sevnote{margin-top:var(--s2);font-size:13px;color:var(--slate);max-width:72ch;}
 
   /* compensation */
   .comp{background:var(--mist);}
@@ -381,12 +376,6 @@
         <div class="st"><div class="k">pH</div><div class="val" id="v-ph"></div><span class="pill" id="p-ph"></span></div>
         <div class="st"><div class="k">PCO<sub>2</sub> (mmHg)</div><div class="val" id="v-pco2"></div><span class="pill" id="p-pco2"></span></div>
         <div class="st"><div class="k">HCO<sub>3</sub> (mmol/L)</div><div class="val" id="v-hco3"></div><span class="pill" id="p-hco3"></span></div>
-      </div>
-
-      <div class="block">
-        <h3>Severity classification</h3>
-        <span class="sevchip" id="sevChip"></span>
-        <div class="sevnote" id="sevNote"></div>
       </div>
 
       <div class="block">
@@ -1133,8 +1122,6 @@ if (typeof module !== 'undefined' && module.exports) { module.exports = BGA; }
   var expRowsEl = document.getElementById('expRows');
   var cnotesEl = document.getElementById('cnotes');
   var sampleNote = document.getElementById('sampleNote');
-  var sevChip = document.getElementById('sevChip');
-  var sevNote = document.getElementById('sevNote');
   var proxEls = { ph: document.getElementById('prox-ph'), pco2: document.getElementById('prox-pco2'), hco3: document.getElementById('prox-hco3') };
   var setNote = document.getElementById('setNote');
   var setMsg = document.getElementById('setMsg');
@@ -1239,30 +1226,8 @@ if (typeof module !== 'undefined' && module.exports) { module.exports = BGA; }
     });
   }
 
-  /* ----- result severity classification (presentation of existing results) ----- */
+  /* ----- result headline: the classification IS the primary interpretation ----- */
   var SV = ['sv-normal', 'sv-near', 'sv-moderate', 'sv-significant'];
-  var PNAME = { ph: 'pH', pco2: 'PCO\u2082', hco3: 'HCO\u2083' };
-
-  function renderSeverity(res, values) {
-    var c = BGA.classifyResult(res, values, active());
-    SV.forEach(function (x) { sevChip.classList.remove(x); });
-    if (!c) { sevChip.textContent = ''; sevNote.textContent = ''; return; }
-
-    sevChip.classList.add('sv-' + c.state);
-    sevChip.textContent = c.label;
-
-    if (!c.driver) {
-      sevNote.textContent = 'All three values are within the reference ranges in use.';
-      return;
-    }
-    var d = c.driver;
-    var dist = (d.key === 'ph') ? String(Math.round(d.distance * 1000) / 1000) : BGA.fmtNum(d.distance);
-    var span = (d.key === 'ph') ? BGA.fmtPh(d.low) + '\u2013' + BGA.fmtPh(d.high)
-                                : BGA.fmtNum(d.low) + '\u2013' + BGA.fmtNum(d.high);
-    sevNote.textContent = PNAME[d.key] + ' is ' + dist + UNIT[d.key] + ' ' + d.direction + ' the ' + span +
-      ' range in use, the furthest from range of the three values. The colour shows distance from the reference range, not clinical severity' +
-      (c.fromInterpretation ? '; the label is the interpretation of the values.' : '.');
-  }
 
   /* ----- rendering ----- */
   function clearErrors() {
@@ -1302,10 +1267,13 @@ if (typeof module !== 'undefined' && module.exports) { module.exports = BGA; }
   }
 
   function render(res, values) {
-    dxEl.textContent = res.primary;
+    /* Normal / Near Normal show that wording; beyond it the engine's own
+       interpretation is shown, coloured by the severity classification. */
+    var k = BGA.classifyResult(res, values, active());
+    dxEl.textContent = k ? k.label : res.primary;
     dxSub.textContent = res.subtitle || '';
     dxSub.style.display = res.subtitle ? '' : 'none';
-    banner.className = 'banner ' + ({ acidosis: 'acid', alkalosis: 'alk', normal: 'norm', indeterminate: 'indet' })[res.tone];
+    banner.className = 'banner' + (k ? ' ' + SV[['normal','near','moderate','significant'].indexOf(k.state)] : '');
 
     keys.forEach(function (k) {
       document.getElementById('v-' + k).textContent = res.inputs[k];
@@ -1314,7 +1282,6 @@ if (typeof module !== 'undefined' && module.exports) { module.exports = BGA; }
       pill.className = 'pill ' + toneFor(k, res);
     });
 
-    renderSeverity(res, values);
     renderList(detailsEl, res.details);
 
     var c = res.compensation;
