@@ -59,6 +59,15 @@
   .prox.px-moderate{color:#B45309;}
   .prox.px-moderate::before{background:#F59E0B;}
   .prox.px-significant{color:#DC2626;}
+  /* result severity classification */
+  .sevchip{display:inline-flex;align-items:center;gap:8px;padding:6px 15px;border-radius:999px;font-size:1.02rem;font-weight:700;border:1px solid transparent;}
+  .sevchip::before{content:'';width:9px;height:9px;border-radius:50%;background:currentColor;flex:0 0 auto;}
+  .sevchip.sv-normal{color:#16A34A;background:rgba(22,163,74,.08);border-color:rgba(22,163,74,.34);}
+  .sevchip.sv-near{color:#2563EB;background:rgba(37,99,235,.08);border-color:rgba(37,99,235,.34);}
+  .sevchip.sv-moderate{color:#B45309;background:rgba(245,158,11,.12);border-color:rgba(245,158,11,.46);}
+  .sevchip.sv-moderate::before{background:#F59E0B;}
+  .sevchip.sv-significant{color:#DC2626;background:rgba(220,38,38,.08);border-color:rgba(220,38,38,.34);}
+  .sevnote{margin-top:9px;font-size:.83rem;color:var(--muted);}
   .hint{font-size:.78rem;color:var(--muted);margin-top:5px;font-variant-numeric:tabular-nums;}
   .err{color:var(--red);font-size:.78rem;margin-top:3px;min-height:1px;}
 
@@ -253,6 +262,12 @@
         <div class="st"><div class="k">pH</div><div class="val" id="v-ph"></div><span class="pill" id="p-ph"></span></div>
         <div class="st"><div class="k">PCO<sub>2</sub> (mmHg)</div><div class="val" id="v-pco2"></div><span class="pill" id="p-pco2"></span></div>
         <div class="st"><div class="k">HCO<sub>3</sub> (mmol/L)</div><div class="val" id="v-hco3"></div><span class="pill" id="p-hco3"></span></div>
+      </div>
+
+      <div class="block">
+        <h3>Severity classification</h3>
+        <span class="sevchip" id="sevChip"></span>
+        <div class="sevnote" id="sevNote"></div>
       </div>
 
       <div class="block">
@@ -533,6 +548,60 @@ var BGA = (function () {
     var d = below ? (ref.low - value) : (value - ref.high);
     var state = (d <= th[0] + EPS) ? 'near' : ((d <= th[1] + EPS) ? 'moderate' : 'significant');
     return { state: state, distance: d, direction: below ? 'below' : 'above', low: ref.low, high: ref.high };
+  }
+
+  /* ---------------------------------------------------------------
+     RESULT CLASSIFICATION -- presentation only, and one-directional.
+     Aggregates the per-value proximity states (the worst of the three
+     wins) and pairs that colour with the interpretation the engine has
+     already produced. It CONSUMES an analysis; no analysis function
+     consumes it, so it cannot influence a primary disorder or a
+     compensation verdict. The colour is distance from the reference
+     range in use; the label is the interpretation.
+     --------------------------------------------------------------- */
+  var SEV_ORDER = { normal: 0, near: 1, moderate: 2, significant: 3 };
+  var RESULT_LABELS = { normal: 'Normal', near: 'Near Normal' };
+
+  /* Worst of the three values, using the same proximity() thresholds as
+     the input indicators. Ties broken by distance relative to that
+     parameter's own threshold, so the comparison is unit-independent. */
+  function resultSeverity(values, ranges) {
+    var parts = {}, best = null;
+    ['ph', 'pco2', 'hco3'].forEach(function (k) {
+      var p = proximity(values[k], k, ranges);
+      if (!p) return;
+      parts[k] = p;
+      var cand = {
+        key: k, state: p.state, rank: SEV_ORDER[p.state],
+        ratio: p.distance / PROX_THRESHOLDS[k][0],
+        distance: p.distance, direction: p.direction, low: p.low, high: p.high
+      };
+      if (!best || cand.rank > best.rank || (cand.rank === best.rank && cand.ratio > best.ratio)) best = cand;
+    });
+    if (!best) return null;
+    return { state: best.state, parts: parts, driver: (best.state === 'normal') ? null : best };
+  }
+
+  /*
+   * classifyResult(analysis, values, ranges)
+   *   state  : normal | near | moderate | significant  (colour)
+   *   label  : 'Normal' / 'Near Normal', or -- for moderate and
+   *            significant -- the interpretation the engine produced,
+   *            including its mixed and indeterminate wordings, which are
+   *            never collapsed into a single diagnosis.
+   */
+  function classifyResult(analysis, values, ranges) {
+    var sev = resultSeverity(values, ranges);
+    if (!sev) return null;
+    var fromInterpretation = !RESULT_LABELS[sev.state];
+    return {
+      state: sev.state,
+      color: PROX_STATES[sev.state].color,
+      label: fromInterpretation ? ((analysis && analysis.primary) || 'Indeterminate') : RESULT_LABELS[sev.state],
+      fromInterpretation: fromInterpretation,
+      driver: sev.driver,
+      parts: sev.parts
+    };
   }
 
   /* =================== ABG pathway =================== */
@@ -915,6 +984,7 @@ var BGA = (function () {
     expectMetAcidosis: expectMetAcidosis, expectMetAlkalosis: expectMetAlkalosis, expectRespiratory: expectRespiratory,
     analyze: analyze, analyzeABG: analyzeABG, analyzeVBG: analyzeVBG,
     proximity: proximity, PROX_STATES: PROX_STATES, PROX_THRESHOLDS: PROX_THRESHOLDS,
+    resultSeverity: resultSeverity, classifyResult: classifyResult, RESULT_LABELS: RESULT_LABELS,
     fmtNum: fmtNum, fmtPh: fmtPh, fmtRange: fmtRange, paramName: paramName, paramUnit: paramUnit
   };
 })();
@@ -943,6 +1013,8 @@ if (typeof module !== 'undefined' && module.exports) { module.exports = BGA; }
   var expRowsEl = document.getElementById('expRows');
   var cnotesEl = document.getElementById('cnotes');
   var sampleNote = document.getElementById('sampleNote');
+  var sevChip = document.getElementById('sevChip');
+  var sevNote = document.getElementById('sevNote');
   var proxEls = { ph: document.getElementById('prox-ph'), pco2: document.getElementById('prox-pco2'), hco3: document.getElementById('prox-hco3') };
   var setNote = document.getElementById('setNote');
   var setMsg = document.getElementById('setMsg');
@@ -1047,6 +1119,31 @@ if (typeof module !== 'undefined' && module.exports) { module.exports = BGA; }
     });
   }
 
+  /* ----- result severity classification (presentation of existing results) ----- */
+  var SV = ['sv-normal', 'sv-near', 'sv-moderate', 'sv-significant'];
+  var PNAME = { ph: 'pH', pco2: 'PCO\u2082', hco3: 'HCO\u2083' };
+
+  function renderSeverity(res, values) {
+    var c = BGA.classifyResult(res, values, active());
+    SV.forEach(function (x) { sevChip.classList.remove(x); });
+    if (!c) { sevChip.textContent = ''; sevNote.textContent = ''; return; }
+
+    sevChip.classList.add('sv-' + c.state);
+    sevChip.textContent = c.label;
+
+    if (!c.driver) {
+      sevNote.textContent = 'All three values are within the reference ranges in use.';
+      return;
+    }
+    var d = c.driver;
+    var dist = (d.key === 'ph') ? String(Math.round(d.distance * 1000) / 1000) : BGA.fmtNum(d.distance);
+    var span = (d.key === 'ph') ? BGA.fmtPh(d.low) + '\u2013' + BGA.fmtPh(d.high)
+                                : BGA.fmtNum(d.low) + '\u2013' + BGA.fmtNum(d.high);
+    sevNote.textContent = PNAME[d.key] + ' is ' + dist + UNIT[d.key] + ' ' + d.direction + ' the ' + span +
+      ' range in use, the furthest from range of the three values. The colour shows distance from the reference range, not clinical severity' +
+      (c.fromInterpretation ? '; the label is the interpretation of the values.' : '.');
+  }
+
   /* ----- rendering ----- */
   function clearErrors() {
     keys.forEach(function (k) { errs[k].textContent = ''; inputs[k].classList.remove('invalid'); });
@@ -1084,7 +1181,7 @@ if (typeof module !== 'undefined' && module.exports) { module.exports = BGA; }
     });
   }
 
-  function render(res) {
+  function render(res, values) {
     dxEl.textContent = res.primary;
     dxSub.textContent = res.subtitle || '';
     dxSub.style.display = res.subtitle ? '' : 'none';
@@ -1097,6 +1194,7 @@ if (typeof module !== 'undefined' && module.exports) { module.exports = BGA; }
       pill.className = 'pill ' + toneFor(k, res);
     });
 
+    renderSeverity(res, values);
     renderList(detailsEl, res.details);
 
     var c = res.compensation;
@@ -1147,14 +1245,14 @@ if (typeof module !== 'undefined' && module.exports) { module.exports = BGA; }
       if (first) inputs[first].focus();
       return;
     }
-    render(BGA.analyze(sample(), check.values, active(), duration()));
+    render(BGA.analyze(sample(), check.values, active(), duration()), check.values);
     if (scrollTo && window.innerWidth < 640) resultEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   function refresh() {
     if (!shown) return;
     var check = BGA.validate({ ph: inputs.ph.value, pco2: inputs.pco2.value, hco3: inputs.hco3.value });
-    if (check.ok) { clearErrors(); render(BGA.analyze(sample(), check.values, active(), duration())); }
+    if (check.ok) { clearErrors(); render(BGA.analyze(sample(), check.values, active(), duration()), check.values); }
   }
 
   /* ----- events ----- */
