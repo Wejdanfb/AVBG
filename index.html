@@ -93,8 +93,6 @@
   .segbig label:has(input:checked){background:var(--primary);color:var(--navy);}
   .segbig input{position:absolute;opacity:0;width:0;height:0;}
   .segbig label:focus-within{outline:2px solid var(--primary);outline-offset:2px;}
-  .samplenote{margin-top:var(--s3);font-size:13px;color:var(--slate);max-width:68ch;}
-  .samplenote:empty{display:none;}
 
   /* ---------- surfaces ---------- */
   form,.card,details.settings{
@@ -247,6 +245,44 @@
   .expgrid .v.na{color:var(--slate);font-size:14px;}
   .formula{margin-top:var(--s3);padding-top:var(--s2);border-top:1px solid var(--border);font-size:13px;color:var(--slate);font-variant-numeric:tabular-nums;}
 
+  /* ---------- anion gap ---------- */
+  .field label .unit{font-weight:400;color:var(--slate);font-size:13px;}
+  .agfields{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--s4);max-width:520px;}
+  .agout{margin-top:var(--s4);}
+  .agout:empty{display:none;}
+  .agvalue{font-size:19px;font-weight:600;color:var(--navy);font-variant-numeric:tabular-nums;}
+  .agclass{display:inline-flex;align-items:center;gap:var(--s2);margin-inline-start:var(--s3);padding:4px var(--s3);border-radius:var(--r-pill);font-size:14px;font-weight:600;border:1px solid transparent;}
+  .agclass::before{content:'';width:8px;height:8px;border-radius:50%;background:currentColor;flex:0 0 auto;}
+  .agclass.sv-normal{color:var(--px-normal);background:rgba(22,163,74,.08);border-color:rgba(22,163,74,.32);}
+  .agclass.sv-near{color:var(--px-near);background:rgba(37,99,235,.07);border-color:rgba(37,99,235,.3);}
+  .agclass.sv-moderate{color:var(--px-moderate-ink);background:rgba(245,158,11,.11);border-color:rgba(245,158,11,.42);}
+  .agclass.sv-moderate::before{background:var(--px-moderate);}
+  .agclass.sv-significant{color:var(--px-significant);background:rgba(220,38,38,.07);border-color:rgba(220,38,38,.3);}
+  .aginterp{margin-top:var(--s2);font-size:14px;color:var(--navy);font-weight:600;}
+  .agformula{margin-top:var(--s1);font-size:13px;color:var(--slate);font-variant-numeric:tabular-nums;}
+  .agset{margin-top:var(--s4);grid-template-columns:1fr 2fr;}
+  .agnote{margin-top:var(--s2);margin-bottom:0;}
+
+  /* ---------- more details ---------- */
+  details.more{border-top:1px solid var(--border);background:var(--white);}
+  details.more summary{
+    cursor:pointer;padding:var(--s4) var(--s6);font-weight:600;font-size:14px;color:var(--navy);
+    list-style:none;display:flex;align-items:center;gap:var(--s2);
+  }
+  details.more summary::-webkit-details-marker{display:none;}
+  details.more summary::after{content:'';width:7px;height:7px;border-inline-end:2px solid var(--slate);border-block-end:2px solid var(--slate);transform:rotate(45deg);margin-block-end:3px;transition:transform .15s ease;}
+  details.more[open] summary::after{transform:rotate(-135deg);margin-block:3px 0;}
+  details.more summary:hover{color:var(--primary);}
+  .morebody{padding:0 var(--s6) var(--s6);}
+  .morebody h3{font-size:12px;text-transform:uppercase;letter-spacing:.09em;color:var(--slate);margin:0 0 var(--s3);font-weight:600;}
+  .morebody h3.mdsub{margin-top:var(--s6);}
+  .morebody ul{margin:0;padding-inline-start:var(--s6);}
+  .morebody li{margin-bottom:var(--s2);color:var(--navy);font-size:15px;}
+  .morebody li:last-child{margin-bottom:0;}
+  .morebody li.rule{font-weight:600;}
+  .morebody li.warn{color:var(--warning);font-weight:600;}
+  #cnotes{margin-top:var(--s3);}
+
   /* ---------- footer ---------- */
   .sitefoot{
     margin-top:var(--s8);
@@ -268,7 +304,8 @@
     .wrap{padding:var(--s4) var(--s4) var(--s8);}
     h1{font-size:24px;}
     .banner .dx{font-size:20px;}
-    .fields,.statuses,.setgrid{grid-template-columns:1fr;}
+    .fields,.statuses,.setgrid,.agfields{grid-template-columns:1fr;}
+    .morebody,details.more summary{padding-inline:var(--s4);}
     form,.block,.banner{padding-inline:var(--s4);}
     .actions button{flex:1 1 auto;min-height:44px;}
     .segbig{display:flex;width:100%;}
@@ -304,7 +341,6 @@
       <label><input type="radio" name="sample" value="ABG" checked> ABG</label>
       <label><input type="radio" name="sample" value="VBG"> VBG</label>
     </div>
-    <div class="samplenote" id="sampleNote"></div>
   </div>
 
   <form id="bgForm" novalidate>
@@ -354,6 +390,13 @@
           <div class="pair"><input id="s-hco3-low" type="number" step="0.1" inputmode="decimal"><span>to</span><input id="s-hco3-high" type="number" step="0.1" inputmode="decimal"></div>
         </div>
       </div>
+      <div class="setgrid agset">
+        <div class="srow">
+          <label>Anion gap (mmol/L)</label>
+          <div class="pair"><input id="s-ag-low" type="number" step="0.1" inputmode="decimal"><span>to</span><input id="s-ag-high" type="number" step="0.1" inputmode="decimal"></div>
+        </div>
+      </div>
+      <div class="setnote agnote">Default 8&ndash;12 mmol/L. This is a default, not a universal range: anion gap intervals depend on the laboratory and the analyzer. It applies to both sample types.</div>
       <div class="setactions">
         <button type="button" class="btn-primary" id="saveRanges">Save ranges</button>
         <button type="button" class="btn-ghost" id="defaultRanges">Restore defaults</button>
@@ -378,11 +421,6 @@
         <div class="st"><div class="k">HCO<sub>3</sub> (mmol/L)</div><div class="val" id="v-hco3"></div><span class="pill" id="p-hco3"></span></div>
       </div>
 
-      <div class="block">
-        <h3>Interpretation details</h3>
-        <ul id="details"></ul>
-      </div>
-
       <div class="block comp">
         <h3>Compensation status</h3>
         <span class="chip" id="cs"></span>
@@ -396,10 +434,37 @@
             <label><input type="radio" name="duration" value="unknown" checked> Unknown</label>
           </div>
         </div>
-
-        <div id="expRows"></div>
-        <ul id="cnotes" style="margin-top:13px"></ul>
       </div>
+
+      <div class="block ag" id="agBlock" hidden>
+        <h3>Anion gap</h3>
+        <div class="agfields">
+          <div class="field">
+            <label for="na">Sodium (Na<sup>+</sup>) <span class="unit">mmol/L</span></label>
+            <input id="na" type="number" step="0.1" inputmode="decimal" placeholder="140" autocomplete="off">
+            <div class="err" id="err-na"></div>
+            <div class="hint" id="hint-na"></div>
+          </div>
+          <div class="field">
+            <label for="cl">Chloride (Cl<sup>&minus;</sup>) <span class="unit">mmol/L</span></label>
+            <input id="cl" type="number" step="0.1" inputmode="decimal" placeholder="104" autocomplete="off">
+            <div class="err" id="err-cl"></div>
+            <div class="hint" id="hint-cl"></div>
+          </div>
+        </div>
+        <div class="agout" id="agOut"></div>
+      </div>
+
+      <details class="more" id="moreDetails">
+        <summary>More details</summary>
+        <div class="morebody">
+          <h3>Interpretation details</h3>
+          <ul id="details"></ul>
+          <h3 class="mdsub">Compensation details</h3>
+          <div id="expRows"></div>
+          <ul id="cnotes"></ul>
+        </div>
+      </details>
     </div>
   </section>
 
@@ -711,6 +776,87 @@ var BGA = (function () {
       driver: sev.driver,
       parts: sev.parts
     };
+  }
+
+  /* ---------------------------------------------------------------
+     ANION GAP -- an additional calculation, never part of the
+     acid-base interpretation. No analyzer references it, and it
+     reports a pattern, never a cause or a diagnosis.
+     --------------------------------------------------------------- */
+  var AG_DEFAULT_RANGE = { low: 8, high: 12 };
+  var AG_LIMITS = { na: [80, 200], cl: [50, 160] };
+  var AG_SUGGESTED = { na: [135, 145], cl: [98, 106] };   /* shown as guidance only */
+  var AG_THRESHOLDS = [2, 5];                              /* mmol/L, the HCO3 scale */
+
+  var AG_LABELS = { low: 'Low Anion Gap', normal: 'Normal Anion Gap', high: 'High Anion Gap' };
+  var AG_INTERPRETATION = {
+    high:   'High Anion Gap \u2013 Metabolic Acidosis Pattern.',
+    normal: 'Normal Anion Gap \u2013 Metabolic Acidosis Pattern.',
+    low:    'Low Anion Gap.'
+  };
+
+  function validateAgField(raw, key) {
+    var lim = AG_LIMITS[key];
+    if (!lim) return { ok: false, error: 'Unknown field.' };
+    var text = (raw === null || raw === undefined) ? '' : String(raw).trim();
+    if (text === '') return { ok: false, error: 'Required.' };
+    if (!/^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(text)) return { ok: false, error: 'Enter a number.' };
+    var num = parseFloat(text);
+    if (!isFinite(num)) return { ok: false, error: 'Enter a number.' };
+    if (num < lim[0] || num > lim[1]) return { ok: false, error: 'Outside plausible range (' + lim[0] + '\u2013' + lim[1] + ').' };
+    return { ok: true, value: num };
+  }
+
+  function validateAgRange(raw) {
+    var lo = validateAgRangeValue(raw && raw.low), hi = validateAgRangeValue(raw && raw.high);
+    if (!lo.ok || !hi.ok) return { ok: false, error: 'Both anion gap reference values must be numbers between -20 and 60.' };
+    if (lo.value >= hi.value) return { ok: false, error: 'The lower anion gap value must be smaller than the upper value.' };
+    return { ok: true, range: { low: lo.value, high: hi.value } };
+  }
+  function validateAgRangeValue(raw) {
+    var text = (raw === null || raw === undefined) ? '' : String(raw).trim();
+    if (text === '' || !/^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(text)) return { ok: false };
+    var n = parseFloat(text);
+    if (!isFinite(n) || n < -20 || n > 60) return { ok: false };
+    return { ok: true, value: n };
+  }
+
+  /* AG = Na - (Cl + HCO3). The HCO3 is whatever the main form holds. */
+  function anionGap(na, cl, hco3) {
+    if ([na, cl, hco3].some(function (v) { return typeof v !== 'number' || !isFinite(v); })) return null;
+    return na - (cl + hco3);
+  }
+
+  /*
+   * classifyAnionGap(ag, range)
+   *   classification : low | normal | high   against the configured range
+   *   state          : the four-colour proximity state, by distance from
+   *                    that range on the same 2 / 5 mmol/L scale as HCO3
+   */
+  function classifyAnionGap(ag, range) {
+    if (typeof ag !== 'number' || !isFinite(ag)) return null;
+    var r = range || AG_DEFAULT_RANGE;
+    var within = isWithin(ag, r.low, r.high);
+    var below = ag < r.low;
+    var cls = within ? 'normal' : (below ? 'low' : 'high');
+    var d = within ? 0 : (below ? r.low - ag : ag - r.high);
+    var state = within ? 'normal'
+              : (d <= AG_THRESHOLDS[0] + EPS ? 'near'
+              : (d <= AG_THRESHOLDS[1] + EPS ? 'moderate' : 'significant'));
+    return {
+      value: ag, classification: cls, label: AG_LABELS[cls],
+      interpretation: AG_INTERPRETATION[cls],
+      state: state, color: PROX_STATES[state].color,
+      distance: d, direction: within ? 'within' : (below ? 'below' : 'above'),
+      low: r.low, high: r.high
+    };
+  }
+
+  /* True when the engine's own interpretation is a metabolic acidosis
+     pattern, for either sample type. Reads a result; changes nothing. */
+  function isMetabolicAcidosis(analysis) {
+    return !!analysis && analysis.primaryKind === 'metabolic' &&
+           (analysis.primary === PRIMARY.metAcid || analysis.primary === PRIMARY.vMetAcid);
   }
 
   /* =================== ABG pathway =================== */
@@ -1094,6 +1240,10 @@ var BGA = (function () {
     analyze: analyze, analyzeABG: analyzeABG, analyzeVBG: analyzeVBG,
     proximity: proximity, PROX_STATES: PROX_STATES, PROX_THRESHOLDS: PROX_THRESHOLDS,
     resultSeverity: resultSeverity, classifyResult: classifyResult, RESULT_LABELS: RESULT_LABELS,
+    AG_DEFAULT_RANGE: AG_DEFAULT_RANGE, AG_LIMITS: AG_LIMITS, AG_SUGGESTED: AG_SUGGESTED,
+    AG_THRESHOLDS: AG_THRESHOLDS, AG_LABELS: AG_LABELS, AG_INTERPRETATION: AG_INTERPRETATION,
+    anionGap: anionGap, classifyAnionGap: classifyAnionGap, isMetabolicAcidosis: isMetabolicAcidosis,
+    validateAgField: validateAgField, validateAgRange: validateAgRange,
     fmtNum: fmtNum, fmtPh: fmtPh, fmtRange: fmtRange, paramName: paramName, paramUnit: paramUnit
   };
 })();
@@ -1121,15 +1271,21 @@ if (typeof module !== 'undefined' && module.exports) { module.exports = BGA; }
   var durationBox = document.getElementById('durationBox');
   var expRowsEl = document.getElementById('expRows');
   var cnotesEl = document.getElementById('cnotes');
-  var sampleNote = document.getElementById('sampleNote');
   var proxEls = { ph: document.getElementById('prox-ph'), pco2: document.getElementById('prox-pco2'), hco3: document.getElementById('prox-hco3') };
   var setNote = document.getElementById('setNote');
+  var agBlock = document.getElementById('agBlock');
+  var agOut = document.getElementById('agOut');
+  var moreDetails = document.getElementById('moreDetails');
+  var agInputs = { na: document.getElementById('na'), cl: document.getElementById('cl') };
+  var agErrs = { na: document.getElementById('err-na'), cl: document.getElementById('err-cl') };
+  var agHints = { na: document.getElementById('hint-na'), cl: document.getElementById('hint-cl') };
   var setMsg = document.getElementById('setMsg');
   var shown = false;
 
 
   /* ----- reference range state ----- */
   var ranges = { ABG: BGA.defaults('ABG'), VBG: BGA.defaults('VBG') };
+  var agRange = { low: BGA.AG_DEFAULT_RANGE.low, high: BGA.AG_DEFAULT_RANGE.high };
   try {
     var saved = window.localStorage.getItem(STORE_KEY);
     if (saved) {
@@ -1139,11 +1295,15 @@ if (typeof module !== 'undefined' && module.exports) { module.exports = BGA; }
         var chk = BGA.validateRanges(parsed[s]);
         if (chk.ok) ranges[s] = chk.ranges;
       });
+      if (parsed && parsed.ag) {
+        var agChk = BGA.validateAgRange(parsed.ag);
+        if (agChk.ok) agRange = agChk.range;
+      }
     }
   } catch (e) { /* storage unavailable or corrupt: defaults stand */ }
 
   function persist() {
-    try { window.localStorage.setItem(STORE_KEY, JSON.stringify(ranges)); } catch (e) { /* ignore */ }
+    try { window.localStorage.setItem(STORE_KEY, JSON.stringify({ ABG: ranges.ABG, VBG: ranges.VBG, ag: agRange })); } catch (e) { /* ignore */ }
   }
 
   function sample() {
@@ -1170,9 +1330,8 @@ if (typeof module !== 'undefined' && module.exports) { module.exports = BGA; }
     hints.ph.textContent = 'Normal ' + approx + BGA.fmtPh(r.ph.low) + '–' + BGA.fmtPh(r.ph.high);
     hints.pco2.textContent = 'Normal ' + approx + BGA.fmtNum(r.pco2.low) + '–' + BGA.fmtNum(r.pco2.high) + ' mmHg';
     hints.hco3.textContent = 'Normal ' + approx + BGA.fmtNum(r.hco3.low) + '–' + BGA.fmtNum(r.hco3.high) + ' mmol/L';
-    sampleNote.textContent = (s === 'VBG')
-      ? 'Venous sample. PCO₂ is interpreted as a venous value: a separate pathway is used, and venous reference ranges are approximate and vary between laboratories, sampling sites and patient populations.'
-      : '';
+    agHints.na.textContent = 'Suggested ' + BGA.AG_SUGGESTED.na[0] + '\u2013' + BGA.AG_SUGGESTED.na[1] + ' mmol/L';
+    agHints.cl.textContent = 'Suggested ' + BGA.AG_SUGGESTED.cl[0] + '\u2013' + BGA.AG_SUGGESTED.cl[1] + ' mmol/L';
     setNote.innerHTML = 'Editing the <b>' + s + '</b> reference ranges' +
       (s === 'VBG' ? ', which are approximate defaults only — venous ranges vary between laboratories, sampling sites and patient populations, so set them to your own laboratory’s values.' : '.') +
       ' Saved in this browser only.';
@@ -1188,6 +1347,8 @@ if (typeof module !== 'undefined' && module.exports) { module.exports = BGA; }
     document.getElementById('s-pco2-high').value = r.pco2.high;
     document.getElementById('s-hco3-low').value = r.hco3.low;
     document.getElementById('s-hco3-high').value = r.hco3.high;
+    document.getElementById('s-ag-low').value = agRange.low;
+    document.getElementById('s-ag-high').value = agRange.high;
   }
 
 
@@ -1228,6 +1389,43 @@ if (typeof module !== 'undefined' && module.exports) { module.exports = BGA; }
 
   /* ----- result headline: the classification IS the primary interpretation ----- */
   var SV = ['sv-normal', 'sv-near', 'sv-moderate', 'sv-significant'];
+
+  /* ----- anion gap: an extra calculation, shown only for a metabolic acidosis pattern ----- */
+  function renderAG(res, values) {
+    var show = BGA.isMetabolicAcidosis(res);
+    agBlock.hidden = !show;
+    ['na', 'cl'].forEach(function (k) { agErrs[k].textContent = ''; agInputs[k].classList.remove('invalid'); });
+    if (!show) { agOut.textContent = ''; return; }
+
+    var got = {}, ready = true;
+    ['na', 'cl'].forEach(function (k) {
+      var chk = BGA.validateAgField(agInputs[k].value, k);
+      if (chk.ok) { got[k] = chk.value; return; }
+      ready = false;
+      /* stay quiet on an empty field; flag only a real mistake */
+      if (String(agInputs[k].value).trim() !== '') {
+        agErrs[k].textContent = chk.error;
+        agInputs[k].classList.add('invalid');
+      }
+    });
+    if (!ready) { agOut.textContent = ''; return; }
+
+    var ag = BGA.anionGap(got.na, got.cl, values.hco3);
+    var k = BGA.classifyAnionGap(ag, agRange);
+    agOut.textContent = '';
+
+    var line = el('div');
+    line.appendChild(el('span', 'agvalue', 'Anion gap: ' + BGA.fmtNum(ag) + ' mmol/L'));
+    var chip = el('span', 'agclass sv-' + k.state, k.label);
+    line.appendChild(chip);
+    agOut.appendChild(line);
+
+    agOut.appendChild(el('div', 'aginterp', k.interpretation));
+    agOut.appendChild(el('div', 'agformula',
+      BGA.fmtNum(got.na) + ' \u2212 (' + BGA.fmtNum(got.cl) + ' + ' + BGA.fmtNum(values.hco3) + ') = ' +
+      BGA.fmtNum(ag) + ' mmol/L, against a reference range of ' + BGA.fmtNum(k.low) + '\u2013' + BGA.fmtNum(k.high) +
+      ' mmol/L. HCO\u2083 is taken from the blood gas form above.'));
+  }
 
   /* ----- rendering ----- */
   function clearErrors() {
@@ -1282,6 +1480,7 @@ if (typeof module !== 'undefined' && module.exports) { module.exports = BGA; }
       pill.className = 'pill ' + toneFor(k, res);
     });
 
+    renderAG(res, values);
     renderList(detailsEl, res.details);
 
     var c = res.compensation;
@@ -1333,6 +1532,7 @@ if (typeof module !== 'undefined' && module.exports) { module.exports = BGA; }
       return;
     }
     render(BGA.analyze(sample(), check.values, active(), duration()), check.values);
+    moreDetails.open = false;          /* a new analysis starts collapsed */
     if (scrollTo && window.innerWidth < 640) resultEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
@@ -1347,6 +1547,10 @@ if (typeof module !== 'undefined' && module.exports) { module.exports = BGA; }
 
   document.getElementById('resetBtn').addEventListener('click', function () {
     keys.forEach(function (k) { inputs[k].value = ''; });
+    ['na', 'cl'].forEach(function (k) { agInputs[k].value = ''; agErrs[k].textContent = ''; agInputs[k].classList.remove('invalid'); });
+    agOut.textContent = '';
+    agBlock.hidden = true;
+    moreDetails.open = false;
     var unk = document.querySelector('input[name="duration"][value="unknown"]');
     if (unk) unk.checked = true;
     clearErrors();
@@ -1364,6 +1568,9 @@ if (typeof module !== 'undefined' && module.exports) { module.exports = BGA; }
     r.addEventListener('change', refresh);
   });
 
+  /* sodium and chloride recalculate the gap; HCO3 changes reach it through refresh() */
+  ['na', 'cl'].forEach(function (k) { agInputs[k].addEventListener('input', refresh); });
+
   Array.prototype.forEach.call(document.querySelectorAll('input[name="sample"]'), function (r) {
     r.addEventListener('change', function () {
       setMsg.textContent = '';
@@ -1380,7 +1587,10 @@ if (typeof module !== 'undefined' && module.exports) { module.exports = BGA; }
     };
     var chk = BGA.validateRanges(raw);
     if (!chk.ok) { setMsg.className = 'seterr'; setMsg.textContent = chk.error; return; }
+    var agChk = BGA.validateAgRange({ low: document.getElementById('s-ag-low').value, high: document.getElementById('s-ag-high').value });
+    if (!agChk.ok) { setMsg.className = 'seterr'; setMsg.textContent = agChk.error; return; }
     ranges[sample()] = chk.ranges;
+    agRange = agChk.range;
     persist();
     setMsg.className = 'setok';
     setMsg.textContent = 'Saved.';
@@ -1390,6 +1600,7 @@ if (typeof module !== 'undefined' && module.exports) { module.exports = BGA; }
 
   document.getElementById('defaultRanges').addEventListener('click', function () {
     ranges[sample()] = BGA.defaults(sample());
+    agRange = { low: BGA.AG_DEFAULT_RANGE.low, high: BGA.AG_DEFAULT_RANGE.high };
     persist();
     setMsg.className = 'setok';
     setMsg.textContent = 'Defaults restored.';
